@@ -171,6 +171,12 @@
     "title": "Prepared CSV (20 rows): matched seven-feature sample; no labels or identifiers",
     "display_label": "Prepared CSV"
   },
+  "06_decision_trees": {
+    "source": "notebooks/06_decision_trees.ipynb",
+    "render_notebook": true,
+    "target": "downloads/current/06_decision_trees.html",
+    "title": "View the saved Decision Trees notebook with code and outputs"
+  },
   "006_decision_trees": {
     "source": "notebooks/06_decision_trees.ipynb",
     "render_notebook": true,
@@ -190,5 +196,35 @@
   "Testing example (CSV)": {
     "target": "downloads/current/decision_tree_testing_example.csv",
     "title": "CSV: one testing market with all 11 prepared model inputs and market ID; outcome label excluded"
+  },
+  "07_linear_regression": {
+    "source": "notebooks/07_linear_regression.ipynb",
+    "render_notebook": true,
+    "target": "downloads/current/07_linear_regression.html",
+    "title": "View the saved Linear Regression notebook with code and outputs"
+  },
+  "007_linear_regression": {
+    "source": "notebooks/07_linear_regression.ipynb",
+    "render_notebook": true,
+    "target": "downloads/current/07_linear_regression.html",
+    "title": "View the saved Linear Regression notebook with code and outputs"
+  },
+  "08_logistic_regression": {
+    "source": "notebooks/08_logistic_regression.ipynb",
+    "render_notebook": true,
+    "target": "downloads/current/08_logistic_regression.html",
+    "title": "View the saved Logistic Regression notebook with code and outputs"
+  },
+  "008_logistic_regression": {
+    "source": "notebooks/08_logistic_regression.ipynb",
+    "render_notebook": true,
+    "target": "downloads/current/08_logistic_regression.html",
+    "title": "View the saved Logistic Regression notebook with code and outputs"
+  },
+  "09_adaboost": {
+    "source": "notebooks/09_adaboost.ipynb",
+    "render_notebook": true,
+    "target": "downloads/current/09_adaboost.html",
+    "title": "View the saved AdaBoost notebook with code and outputs"
   }
 }

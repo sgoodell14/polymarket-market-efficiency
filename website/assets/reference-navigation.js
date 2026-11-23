@@ -1,6 +1,6 @@
 /* Preview references from either method page without moving the reader. */
 (() => {
-  const pages = ["Clustering.html", "PCA.html", "NaiveBayes.html", "DecTrees.html"];
+  const pages = ["Clustering.html", "PCA.html", "NaiveBayes.html", "DecTrees.html", "Regression.html", "AdaBoost.html"];
   const currentPage = location.pathname.split("/").pop();
   const main = document.querySelector("main");
   if (!pages.includes(currentPage) || !main) return;
@@ -8,18 +8,19 @@
   function preparationTitle(node) {
     return node?.textContent.replace(/\s+/g, ' ').trim().replace(/\s*\(CSV\)$/i, '');
   }
-  // Keep all data in the page; reveal additional prepared features on demand.
+  // Keep all data in the page; reveal additional features or tuning rows on demand.
   function setSampleExpanded(button, expanded) {
-    const table = button.closest('.table-scroll').querySelector('table.table-nb-sample');
+    const table = button.closest('.table-scroll').querySelector('table.table-nb-sample, table.table-tuning');
     const rows = [...table.tBodies].flatMap(body => [...body.rows]);
     rows.forEach((row, index) => { row.hidden = !expanded && index >= 5; });
     button.setAttribute('aria-expanded', String(expanded));
     button.textContent = expanded ? 'Show first 5 rows' : `Show all ${rows.length} rows`;
     button.nextElementSibling.textContent = `Showing ${expanded ? rows.length : 5} of ${rows.length} rows`;
   }
-  for (const table of main.querySelectorAll('table.table-nb-sample')) {
+  for (const table of main.querySelectorAll('table.table-nb-sample, table.table-tuning')) {
     const container = table.closest('.table-scroll');
-    if (preparationTitle(container?.previousElementSibling) !== 'Prepared model inputs') continue;
+    if (!table.matches('.table-tuning') &&
+        preparationTitle(container?.previousElementSibling) !== 'Prepared model inputs') continue;
     const rows = [...table.tBodies].flatMap(body => [...body.rows]);
     if (rows.length <= 5) continue;
     const controls = document.createElement('div');
@@ -139,7 +140,7 @@
 
   function previewTable(item) {
     let start = item.caption.previousElementSibling;
-    if (!start?.matches("table, .table-scroll")) {
+    if (!start?.matches("table, .table-scroll, .tuning-results-block")) {
       content.append(cloneForPreview(item.caption));
       return;
     }

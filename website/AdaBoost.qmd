@@ -1,8 +1,228 @@
 ---
 title: "AdaBoost"
-toc: false
+lightbox:
+  effect: fade
 ---
 
-::: {.eyebrow}
-Later course module
+## Overview
+
+Bootstrap aggregation, or bagging, involves an ensemble of independently trained models that combine votes or average to make a prediction.  $B$ samples are drawn with replacement from the training data, each fit to a corresponding model.  The bootstrapping process creates variety in the ensemble; averaging reduces how much predictions fluctuate across training samples.  However, increasing $B$ does not necessarily eliminate systematic bias shared by the individual models; even a large ensemble can consistently make similar errors.
+
+::: {.method-figure .method-figure-overview .source-on-preview #figure-40}
+
+[Bagging vs Boosting]{.method-figure-title}  
+[![](assets/adaboost/bagging%20vs%20boosting%20diagram.png){fig-alt="Bagging fits trees to sampled data in parallel; boosting sequentially reweights observations and combines learners with a weighted vote."}](#figure-40){.figure-preview aria-haspopup="dialog"}
+
+[Figure 40: Bagging trains in parallel, whereas boosting trains in a sequence; each stump sees weights set by the previous stump.]{.method-caption}
+
 :::
+
+Citation: *Dr. Osita Onyejekwe, course materials*
+
+Boosting, on the other hand, refers to the process of learning through a sequence of simple models, combining to make a prediction.  Unlike bagging, each model in the ensemble sees weights set by the models before it, thereby changing what each successive model focuses on.  Each simple model, called a weak learner, fit rules that must correctly classify more than half of the total training weight.
+
+AdaBoost, a member of the boosting family, typically employs stumps as weak learners.  Stumps are one-split trees that assign classes based on a threshold of one feature at a time.  During training, the weighted error ($\epsilon_{m}$) determines the vote weight ($\alpha_{m}$) of each stump, and the relative weight ($w_{i}^{(m)}$) of misclassified observations is increased.  New observations flow through the fitted ensemble and are classified by the sign ($H(x)$) of the weighted vote ($F_{M}(x)$) from the stumps.
+
+**Weighted error**
+
+$$\epsilon_{m} = \sum_{i}^{}w_{i}^{(m)}\,\mathbf{1}\left\lbrack h_{m}(x_{i}) \neq y_{i} \right\rbrack$$
+
+**Vote weight**
+
+$$\alpha_{m} = \frac{1}{2}\ln\frac{1 - \epsilon_{m}}{\epsilon_{m}}$$
+
+**Observation-weight update**
+
+$$w_{i}^{(m + 1)} = \frac{w_{i}^{(m)}e^{- \alpha_{m}y_{i}h_{m}(x_{i})}}{Z_{m}}$$
+
+**Final weighted vote**
+
+$$H(x) = sign\left( F_{M}(x) \right),\quad\quad F_{M}(x) = \sum_{m = 1}^{M}\alpha_{m}h_{m}(x)$$
+
+Caption: Each of the training markets starts with equal weight.  At each round, stump $m$ receives a voting weight, $\alpha_{m}$, based on its weighted error. Misclassified markets receive more weight in the next round, while $Z_{m}$ keeps the market weight’s total at 1. The final score combines the votes of all $M$ stumps.
+
+:::: {.method-prose .method-prose-right .method-prose-flow}
+
+::: {.method-figure .method-figure-overview .source-on-preview #figure-41}
+
+[Boosting Decision Boundaries]{.method-figure-title}  
+[![](assets/adaboost/ada_decision_boundaries.png){fig-alt="Four panels illustrate changing observation weights and decision boundaries as weak classifiers are combined."}](#figure-41){.figure-preview aria-haspopup="dialog"}
+
+[Figure 41: Panels 1-3 illustrate sequential stumps; larger symbols indicate observations with greater training weight; panel 4 classifies through weighted voting from each round.]{.method-caption}
+
+:::
+
+Simple decision boundaries from weak learners are combined to form a more flexible classifier.  In Figure 41, panels 1-3 show individual stump splits on a feature threshold.  Missed observations from round one are enlarged in round two, reflecting greater training weight in the subsequent stump.  Panel 4 shows the combined classification regions produced by the stumps’ weighted vote.
+
+Citation: Adapted from https://sebastianraschka.com/faq/docs/bagging-boosting-rf.html
+
+::::
+
+## Data Prep
+
+Consistent with previous supervised classification models, AdaBoost modeling was performed on the original prepared dataset: 565 markets, each with a favorite probability recorded 24 hours prior to the observed event. 18 markets had a favorite probability of 50%, without an identifiable favorite. Those 18 were excluded, leaving 547 markets: 462 observed favorite wins and 85 losses.  An outcome label was assigned based on whether the favored outcome at the 24-hour cutoff matched the observed outcome:
+
+- 1: the favored outcome at the cutoff won
+
+- 0: the favored outcome at the cutoff lost
+
+The 547 remaining markets comprised of 462 favorite wins and 85 favorite losses.  Initial predictors included favorite probability, distinct wallets, large-purchase favorite share, prior 24-hour price change, and market topic.  All predictors were limited to information available at the forecast cutoff (~24 hours prior to the event).  Large-purchase share was unavailable for 116 markets; price change was unavailable for 40.  Large-purchase status categories and missing price change indicators were retained, and these markets remained in the sample.
+
+Missing numeric values were filled with training data medians.  No scaling was applied.  Categorical preparation employed one-hot-coded market topics and purchases statuses, omitting one reference category from each.  In total, the initial analysis included nine numerical model inputs; the outcome label was stored separately.  Training/testing splits matched that of previous classifiers: 437 training markets and 110 test markets (80/20), with random_state=14.  Stratification preserved approximate target class proportions.  No markets appeared in both sets to ensure performance is evaluated on markets the model has not seen during training, reducing the risk of overstating its ability to predict new observations.
+
+The training dataset was shuffled and then divided into five stratified folds; imputation and encoding were fitted within each fold’s training portion, keeping validation and test information out of preprocessing.  An expanded predictor set—including wallet-activity concentration and price movement per hour—was evaluated, using the same split and validation folds.
+
+**AdaBoost predictors**
+
+| **Predictor** | **Definition** | **Model representation** | **Retained in final model** |
+| --- | --- | --- | --- |
+| Favorite probability | The probability of the favored outcome at the forecast cutoff | Numeric probability | Yes |
+| Distinct wallets | Number of unique wallets appearing in the market | Numeric count | Yes |
+| Large-purchase favorite share | The share of qualifying large-purchase dollars supporting the cutoff favorite; large refers to purchases at least five times the market’s median BUY value | Numeric dollar share | Yes |
+| Large-purchase status | Describes the availability or reason for absence of large-purchase favorite share | One-hot indicators; available is the reference | Yes |
+| Price trend | The cutoff favorite’s probability at cutoff minus the same outcome’s probability 24 hours earlier | Change in percentage points | Yes |
+| Price-trend missing | Indicates availability of the price trend | Binary indicator: 1 = missing; 0 = observed | Yes |
+| Market topic | The defined topic of the market | One-hot indicators; Economics is the reference | Yes |
+| Wallet-activity concentration | Herfindahl–Hirschman Index (HHI): HHI = Σsᵢ², where sᵢ is wallet i’s share of the market’s total recorded dollar activity | Numeric concentration index (HHI) | No; expanded model only |
+| Price movement per hour | Sum of absolute probability changes, in percentage points, divided by total elapsed hours across adjacent price observations separated by 30–90 minutes | Percentage points per hour | No; expanded model only |
+
+Table 26: AdaBoost predictors, model representations, and inclusion in the retained feature set.
+
+**AdaBoost prepared training and testing examples**
+
+| **Feature** | **Training market 1313583** | **Testing market 2168800** |
+| --- | --- | --- |
+| Favorite probability | 0.6700 | 0.9995 |
+| Distinct wallets | 0 | 53 |
+| Large-purchase favorite share | 0.9885 | 1.0000 |
+| Prior favorite-price change (pp) | -5.0000 | 0.1500 |
+| Market topic: Politics | 0 | 1 |
+| Market topic: Sports | 1 | 0 |
+| Large-purchase status: no purchases | 1 | 0 |
+| Large-purchase status: no qualifying purchases | 0 | 0 |
+| Price-trend missing | 0 | 0 |
+| Target stored separately | 0 (favorite lost) | Reserved for evaluation |
+
+Table 27: Prepared AdaBoost inputs for one training market and one test market, transposed for readability. Outcome labels are stored separately from the predictors, with the test label reserved for evaluation.
+
+## Coding
+
+::: {.section-references}
+Coding Notebook: [09_adaboost](downloads/current/09_adaboost.html "View the saved AdaBoost notebook with code and outputs")
+:::
+
+## Results
+
+**Validation and Model Selection**
+
+Five-fold stratified cross-validation was used for AdaBoost modeling within the 437 training markets.  Tuning parameters included 25, 50, 100, 200, and 400 stumps, learning rates of 0.1, 0.5, and 1.0; each was tested on the original as well as the expanded feature set (Table 26)—a total of 30 combinations.  Mean validation accuracy across the folds was used for model selection, with Brier score, loss precision, recall and F1 providing further performance detail.
+
+Higher learning rates were more likely to identify losses but exhibited lower accuracy overall.  At learning rate 0.1, accuracy remained the same and Brier scores increased as stumps were added.  The highest mean validation accuracy was 84.44%, shared by several settings.  25 stump ensembles with learning rate 0.1 both reached this mark, complemented by a Brier score 0.1160—the lowest tested.  Of the two, the original feature set model was favored and retained for evaluation against the held-out set.
+
+**Original and expanded features — mean validation results**
+
+| **Feature set** | **Stumps** | **Learning rate** | **Accuracy** | **Brier** | **Loss precision** | **Loss recall** | **Loss F1** |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Original | 25 | 0.1 | 84.44% | 0.1160 | 0.0000 | 0.0000 | 0.0000 |
+| Original | 50 | 0.1 | 84.44% | 0.1182 | 0.0000 | 0.0000 | 0.0000 |
+| Original | 100 | 0.1 | 84.44% | 0.1226 | 0.0000 | 0.0000 | 0.0000 |
+| Original | 200 | 0.1 | 84.44% | 0.1292 | 0.0000 | 0.0000 | 0.0000 |
+| Original | 400 | 0.1 | 84.44% | 0.1377 | 0.0000 | 0.0000 | 0.0000 |
+| Original | 25 | 0.5 | 83.29% | 0.1265 | 0.0000 | 0.0000 | 0.0000 |
+| Original | 50 | 0.5 | 83.06% | 0.1341 | 0.0000 | 0.0000 | 0.0000 |
+| Original | 100 | 0.5 | 81.93% | 0.1432 | 0.0333 | 0.0143 | 0.0200 |
+| Original | 200 | 0.5 | 82.16% | 0.1525 | 0.3333 | 0.0593 | 0.0927 |
+| Original | 400 | 0.5 | 82.62% | 0.1647 | 0.3986 | 0.1473 | 0.2134 |
+| Original | 25 | 1.0 | 82.15% | 0.1390 | 0.4089 | 0.1165 | 0.1610 |
+| Original | 50 | 1.0 | 83.30% | 0.1513 | 0.5099 | 0.2209 | 0.2891 |
+| Original | 100 | 1.0 | 82.85% | 0.1626 | 0.4418 | 0.2352 | 0.2861 |
+| Original | 200 | 1.0 | 82.39% | 0.1764 | 0.4287 | 0.2637 | 0.3134 |
+| Original | 400 | 1.0 | 81.71% | 0.1920 | 0.4076 | 0.2363 | 0.2932 |
+| Expanded | 25 | 0.1 | 84.44% | 0.1160 | 0.0000 | 0.0000 | 0.0000 |
+| Expanded | 50 | 0.1 | 84.44% | 0.1182 | 0.0000 | 0.0000 | 0.0000 |
+| Expanded | 100 | 0.1 | 84.44% | 0.1231 | 0.0000 | 0.0000 | 0.0000 |
+| Expanded | 200 | 0.1 | 84.44% | 0.1310 | 0.0000 | 0.0000 | 0.0000 |
+| Expanded | 400 | 0.1 | 84.44% | 0.1412 | 0.0000 | 0.0000 | 0.0000 |
+| Expanded | 25 | 0.5 | 84.44% | 0.1279 | 0.0000 | 0.0000 | 0.0000 |
+| Expanded | 50 | 0.5 | 84.21% | 0.1365 | 0.0000 | 0.0000 | 0.0000 |
+| Expanded | 100 | 0.5 | 83.98% | 0.1478 | 0.4667 | 0.0879 | 0.1448 |
+| Expanded | 200 | 0.5 | 83.76% | 0.1594 | 0.4876 | 0.1451 | 0.2156 |
+| Expanded | 400 | 0.5 | 82.84% | 0.1709 | 0.4327 | 0.2484 | 0.3087 |
+| Expanded | 25 | 1.0 | 83.06% | 0.1426 | 0.3771 | 0.1451 | 0.2060 |
+| Expanded | 50 | 1.0 | 82.84% | 0.1537 | 0.4471 | 0.2055 | 0.2707 |
+| Expanded | 100 | 1.0 | 81.93% | 0.1678 | 0.4012 | 0.2769 | 0.3153 |
+| Expanded | 200 | 1.0 | 80.10% | 0.1821 | 0.2978 | 0.2330 | 0.2576 |
+| Expanded | 400 | 1.0 | 80.79% | 0.1972 | 0.3365 | 0.2341 | 0.2734 |
+
+Table 28: 30 combinations of tuning parameters for AdaBoost modeling.  25 stumps with a learning rate of 0.1 on the original feature set was selected for evaluation.
+
+### Test Set Results
+
+:::: {.method-prose .method-prose-left .method-prose-flow}
+
+::: {.method-figure #figure-42}
+
+[Confusion Matrix: Classification Performance]{.method-figure-title}  
+[![](assets/adaboost/bestAda_testSet_confusion_matrix.png){fig-alt="AdaBoost test confusion matrix with 25 estimators and learning rate 0.1: zero losses detected, 17 losses missed, zero false loss predictions, and 93 wins correctly classified."}](#figure-42){.figure-preview aria-haspopup="dialog"}
+
+[Figure 42: Like the selected decision tree model, AdaBoost selected the market favorite as the winner for every test market.]{.method-caption}
+
+:::
+
+The selected model exceeded the mean validation accuracy, matching the market benchmark in final evaluation (84.55%).  Like the selected decision tree model, AdaBoost selected the market favorite as the winner for every test market.  93 of 110 test markets were correctly classified.  All 17 favorite losses were missed, so favorite-loss recall and F1 were zero.
+
+In a familiar pattern, AdaBoost provided no improvement in accuracy or favorite loss detection over the markets themselves or any of the previously tested classification models.  Despite matching the accuracy, AdaBoost was less successful in estimating market probability of a favorite loss.  The Brier score, 0.1073, fell short of the market baseline (0.0873).
+
+::::
+
+**Market baseline and AdaBoost on the same 110 test markets**
+
+| **Forecast or model** | **Accuracy** | **Brier** | **Loss precision** | **Loss recall** | **Loss F1** |
+| --- | --- | --- | --- | --- | --- |
+| Market favorite | 84.55% | 0.0873 | 0.0000 | 0.0000 | 0.0000 |
+| AdaBoost: 25 stumps | 84.55% | 0.1073 | 0.0000 | 0.0000 | 0.0000 |
+
+Table 29: Market baseline and selected AdaBoost model evaluated on the same 110 test markets.
+
+### Exploratory Analysis: Matching Loss Prevalence
+
+Like the decision tree and logistic regression, AdaBoost predicted favorite losses less frequently than they were observed in the training data.  This pattern motivated an exploratory analysis that ranked markets by predicted favorite-loss probability and flagged the proportion of losses shown within each fold’s fitting data—including those below the 0.5 probability threshold.  The original feature set was maintained with the selected settings.  The same procedure was applied to the market implied probabilities for direct comparison.
+
+**Proportional loss flagging across 437 validation markets**
+
+| **Method** | **Markets flagged** | **Actual losses caught** | **Accuracy** | **Loss precision** | **Loss recall** | **Loss F1** |
+| --- | --- | --- | --- | --- | --- | --- |
+| AdaBoost | 69 | 24 | 79.63% | 0.3478 | 0.3529 | 0.3504 |
+| Market probabilities | 69 | 29 | 81.92% | 0.4203 | 0.4265 | 0.4234 |
+
+Table 30: The ranked probability model and the market both flagged 69 markets as favorite losses, proportional to the training data rate.  AdaBoost flagged 24 correct markets, short of the 29 flagged by the market probabilities.
+
+The proportional loss methods both flagged 69 markets as favorite losses, roughly matching the 68 observed in the validation folds.  Of the 69, AdaBoost correctly identified 24 in comparison to 29 using market probabilities.  The ranking analysis allowed AdaBoost to identify some losses, but recall remained below 50% as the market probabilities performed better at the same flag frequency.  This exploration failed to provide evidence for model improvement relative to the baseline.
+
+### Model comparison
+
+Once again, classification modeling matched the market accuracy (84.55%), but probability estimation fell short (0.1073 Brier score, compared to the decision tree’s 0.0931 score and 0.0873 for the market baseline).  The AdaBoost results serve as another indication that consistent accuracy masks different error types.  For instance, Naive Bayes detected more losses but also incorrectly flagged more winners—accuracy alone therefore gives an incomplete comparison.
+
+**Final classification comparison on the same 110 test markets**
+
+| **Forecast or model** | **Accuracy** | **Brier** | **Loss precision** | **Loss recall** | **Loss F1** |
+| --- | --- | --- | --- | --- | --- |
+| Market favorite | 84.55% | 0.0873 | 0.0000 | 0.0000 | 0.0000 |
+| Multinomial Naïve Bayes | 84.55% | 0.0998 | 0.5000 | 0.5882 | 0.5405 |
+| Decision tree: depth 4 | 84.55% | 0.0931 | 0.0000 | 0.0000 | 0.0000 |
+| Logistic regression (C = 0.10) | 84.55% | 0.0947 | 0.5000 | 0.0588 | 0.1053 |
+| AdaBoost: 25 stumps | 84.55% | 0.1073 | 0.0000 | 0.0000 | 0.0000 |
+
+Table 31: Selected classification models and the market benchmark evaluated on the same 110 test markets.
+
+The direct comparison between these modelling results can be misleading for several reasons.  First, the Naïve Bayes model was not tuned; rather, it was evaluated with a fixed smoothing parameter ($\alpha = 1$).  Alternative class priors could have also been configured.  Secondly, decision tree depth was compared directly to the test set rather than validation.  Performance likely benefits from this model selection methodology, and it’s not defensible as independently validated.
+
+It’s possible that AdaBoost’s emphasis on misclassified, or difficult observations did not help if those observations lacked a predictable pattern.  If the information associated with favorite losses is not included in the feature set, focusing on incorrect classifications during fitting could fit sample-specific patterns rather than generalizable relationships.
+
+## Conclusions
+
+The selected AdaBoost model did not illustrate improvement on the market benchmark.  Like Naïve Bayes, decision trees, and logistic regression, AdaBoost matched the market benchmark accuracy of the test set but trailed the benchmark probability estimation.  Adding wallet concentration and price-movement intensity did not improve the best mean validation accuracy.  The exploratory approach that assigned favorite-loss predictions according to ranked probabilities also failed to outperform the corresponding market-based ranking.
+
+It is possible that the current predictor set provides little if any information beyond the market price.  Metrics such as trading activity, participation, and previous price movement may incorporate duplicative signal that is already expressed through the market price at the window cutoff.  The features may also be imperfect proxies; for instance, large purchase favorite qualification is defined relative to the individual market’s median, which does not establish that this was a large purchase relative to that wallet’s history.  Additional data surrounding prior observed wallet behavior could provide signal that is not included in current analysis.   Further, limited training observations remain a potential constraint on what the models can learn, as the training set includes just 68 market losses.  Few examples of the outcome of interest (market favorite losses, in this case) can make pattern detection difficult.
+
+While these results do not establish that outperforming the market is impossible, they provide no evidence that the tested approaches thus far can reliably do so.

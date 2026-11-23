@@ -1,34 +1,30 @@
--- Keep adjacent paragraphs together while aligning them with the image.
+-- Let every adjacent paragraph flow beside the image and then below it.
 -- Apply at render time so subsequent Word imports preserve the layout.
 local function align_figure(block)
-  if not quarto.doc.is_format("html")
-      or not block.classes:includes("method-prose")
-      or block.classes:includes("method-prose-image-aligned") then return nil end
+  if not quarto.doc.is_format("html") then return nil end
+  if block.classes:includes("method-inline") then
+    local figures, paragraphs
+    for _, child in ipairs(block.content) do
+      if child.t == "Div" and child.classes:includes("method-inline-figures") then figures = child.content end
+      if child.t == "Div" and child.classes:includes("method-inline-copy") then paragraphs = child.content end
+    end
+    if figures and paragraphs and #figures == #paragraphs then
+      local result = pandoc.Blocks({})
+      for i, figure in ipairs(figures) do
+        figure.classes:insert("method-figure-float")
+        result:insert(pandoc.Div({figure, paragraphs[i]},
+          pandoc.Attr("", {"method-prose", "method-prose-flow"})))
+      end
+      return result
+    end
+  end
+  if not block.classes:includes("method-prose") then return nil end
   local figure = block.content[1]
   if not figure or figure.t ~= "Div" or not figure.classes:includes("method-figure") then
     return nil
   end
-  if block.classes:includes("method-prose-flow") then
-    -- Keep paragraphs in normal flow so later lines can use the full width.
-    figure.classes:insert("method-figure-float")
-    return block
-  end
-  local paragraphs = pandoc.Blocks({})
-  local following = pandoc.Blocks({})
-  for i = 2, #block.content do
-    if i > 2 and block.classes:includes("method-prose-first-paragraph") then
-      following:insert(block.content[i])
-    else
-      paragraphs:insert(block.content[i])
-    end
-  end
-  block.classes:insert("method-prose-image-aligned")
-  block.content = pandoc.Blocks({figure,
-    pandoc.Div(paragraphs, pandoc.Attr("", {"method-prose-copy"}))})
-  if #following > 0 then
-    following:insert(1, block)
-    return following
-  end
+  if not block.classes:includes("method-prose-flow") then block.classes:insert("method-prose-flow") end
+  if not figure.classes:includes("method-figure-float") then figure.classes:insert("method-figure-float") end
   return block
 end
 
@@ -38,12 +34,12 @@ local function attach_topic_heading(blocks)
   local result = pandoc.Blocks({})
   for _, block in ipairs(blocks) do
     local previous = result[#result]
-    if block.t == "Div" and block.classes:includes("method-prose-image-aligned")
+    if block.t == "Div" and block.classes:includes("method-prose-flow")
         and block.content[1].identifier == "figure-20"
         and previous and previous.t == "Para"
         and pandoc.utils.stringify(previous) == "Cluster-Topic Comparison" then
       result:remove(#result)
-      block.content:insert(1, pandoc.Div({previous},
+      block.content:insert(2, pandoc.Div({previous},
         pandoc.Attr("", {"method-prose-heading"})))
     end
     result:insert(block)
@@ -107,9 +103,69 @@ local function strip_caption_label(span)
         span.content:remove(1)
       end
     end
-    return span
   end
+  -- This prose note uses ordinary text symbols, matching the surrounding caption.
+  -- Leave the mathematical typesetting in the displayed AdaBoost equations intact.
+  if pandoc.utils.stringify(span):match("^Each of the training markets starts with equal weight%.") then
+    span = span:walk({
+      Strong = function(el) return el.content end,
+      Math = function(el)
+        if el.text == "m" or el.text == "M" then return pandoc.Str(el.text) end
+        if el.text == "\\alpha_{m}" then
+          return {pandoc.Str("α"), pandoc.Subscript({pandoc.Str("m")})}
+        end
+        if el.text == "Z_{m}" then
+          return {pandoc.Str("Z"), pandoc.Subscript({pandoc.Str("m")})}
+        end
+      end
+    })
+  end
+  return span
+end
+
+-- A standalone Word equation note may arrive as a plain caption paragraph.
+local function format_caption_paragraph(paragraph)
+  if not quarto.doc.is_format("html") then return nil end
+  -- Match the surrounding prose font for inline R-squared.
+  paragraph = paragraph:walk({Math = function(el)
+    if el.mathtype == "InlineMath"
+        and (el.text == "R^{2}" or el.text == "R^2"
+          or el.text == "\\mathbf{R}^{\\mathbf{2}}") then
+      return {pandoc.Str("R"), pandoc.Superscript({pandoc.Str("2")})}
+    end
+  end})
+  -- Word can store an equation embedded in a caption as display math.
+  -- Keep caption symbols in the sentence, including its closing punctuation.
+  if pandoc.utils.stringify(paragraph):match("^Table %d+:") then
+    return paragraph:walk({Math = function(el)
+      if el.text == "\\mathbf{R}^{\\mathbf{2}}" or el.text == "R^{2}" then
+        return {pandoc.Str("R"), pandoc.Superscript({pandoc.Str("2")})}
+      end
+      el.mathtype = "InlineMath"
+      return el
+    end})
+  end
+  local first = paragraph.content[1]
+  if first and first.t == "Str" and first.text:lower() == "caption:" then
+    local caption = pandoc.Span(paragraph.content, pandoc.Attr("", {"method-caption"}))
+    caption = strip_caption_label(caption)
+    return pandoc.Para({caption})
+  end
+  return paragraph
+end
+
+-- Use body-font text and semantic subscripts/superscripts for inline notation.
+-- The HTML writer handles TeX accents and operators; display math stays intact.
+local function regular_inline_math(math)
+  if not quarto.doc.is_format("html") or math.mathtype ~= "InlineMath" then return nil end
+  for _, command in ipairs({"mathbf", "boldsymbol", "bm"}) do
+    math.text = math.text:gsub("\\" .. command .. "%s*(%b{})", "%1")
+  end
+  local html = pandoc.write(pandoc.Pandoc({pandoc.Plain({math})}), "html")
+  html = html:gsub('class="math inline"', 'class="inline-math-text"'):gsub("%s+$", "")
+  return pandoc.RawInline("html", html)
 end
 
 return {{Blocks = attach_figure_sources}, {Div = align_figure},
-        {Blocks = attach_topic_heading}, {Span = strip_caption_label}}
+        {Blocks = attach_topic_heading}, {Para = format_caption_paragraph},
+        {Span = strip_caption_label}, {Math = regular_inline_math}}

@@ -1,6 +1,40 @@
 -- Apply presentation at render time so fresh Word transfers keep the layout.
 -- Match semantic headers, not table order or Markdown separator lengths.
 local layouts = {
+  ["field|linear regression|logistic regression"] = {
+    class = "table-features", widths = {20, 40, 40}, label = "Regression predictors and targets"
+  },
+  ["target|training label|testing label"] = {
+    class = "table-split", widths = {50, 25, 25}, label = "Labels stored separately from model inputs"
+  },
+  ["item|value"] = {
+    class = "table-features", widths = {25, 75}, label = "Model preparation and settings"
+  },
+  ["predictor|unit or reference|coefficient (pp)"] = {
+    class = "table-features", widths = {43, 37, 20}, label = "Linear regression coefficients"
+  },
+  ["predictor|unit or reference|coefficient|odds ratio"] = {
+    class = "table-features", widths = {39, 31, 15, 15}, label = "Logistic regression coefficients and odds ratios"
+  },
+  ["forecast or model|accuracy|brier|loss precision|loss recall|loss f1"] = {
+    class = "table-metrics", widths = {30, 14, 14, 14, 14, 14}, label = "Held-out classification comparison"
+  },
+  ["method|markets flagged|actual losses caught|accuracy|loss precision|loss recall|loss f1"] = {
+    class = "table-metrics", extra_class = "table-ranking", widths = {20, 14, 20, 10, 14, 12, 10}, label = "Exploratory proportional loss flagging on pooled validation predictions"
+  },
+  ["feature set|stumps|learning rate|accuracy|brier|loss f1"] = {
+    class = "table-metrics", widths = {35, 10, 15, 14, 13, 13}, label = "Original and expanded model validation"
+  },
+  ["stumps|learning rate|accuracy|brier|loss precision|loss recall|loss f1"] = {
+    class = "table-metrics", widths = {12, 14, 15, 14, 15, 15, 15}, label = "AdaBoost validation settings"
+  },
+  ["feature set|stumps|learning rate|accuracy|brier|loss precision|loss recall|loss f1"] = {
+    class = "table-tuning", widths = {14, 10, 12, 12, 10, 14, 14, 14},
+    label = "All AdaBoost validation settings", expandable = true
+  },
+  ["c|accuracy|brier|loss precision|loss recall|loss f1"] = {
+    class = "table-metrics", widths = {12, 18, 16, 18, 18, 18}, label = "Logistic regression validation settings"
+  },
   ["source|information collected"] = {
     class = "table-sources", widths = {18, 82}, label = "API sources"
   },
@@ -22,6 +56,9 @@ local layouts = {
   ["predictor|definition|model representation"] = {
     class = "table-features", widths = {20, 50, 30}, label = "Decision tree predictor definitions"
   },
+  ["predictor|definition|model representation|retained in final model"] = {
+    class = "table-features", widths = {20, 43, 23, 14}, label = "AdaBoost predictor definitions and model inclusion"
+  },
   ["component|variance explained (%)|cumulative variance (%)"] = {
     class = "table-pca-variance", widths = {26, 37, 37}, label = "PCA explained variance"
   },
@@ -40,7 +77,19 @@ function Table(tbl)
     local text = pandoc.utils.stringify(cell.contents):lower()
     headers[#headers + 1] = text:gsub("%s+", " "):match("^%s*(.-)%s*$")
   end
+  -- The Word regression table uses literal TeX text for its R-squared heading.
+  if table.concat(headers, "|") == "model|rmse (pp)|$r^{2}$" then
+    tbl.head.rows[1].cells[3].contents = {pandoc.Plain({
+      pandoc.Str("R"), pandoc.Superscript({pandoc.Str("2")})
+    })}
+    return tbl
+  end
   local layout = layouts[table.concat(headers, "|")]
+  if not layout and #headers == 3 and headers[1] == "feature"
+      and headers[2]:match("^training market %d+$")
+      and headers[3]:match("^testing market %d+$") then
+    layout = {class = "table-split", widths = {50, 25, 25}, label = "Training and testing examples"}
+  end
   if not layout and #headers == 4 and headers[1] == "feature"
       and headers[2]:match("^market %d+$") and headers[3]:match("^market %d+$")
       and headers[4]:match("^market %d+$") then
@@ -74,8 +123,16 @@ function Table(tbl)
   tbl.attributes["tbl-colwidths"] = "true"
   tbl.classes:insert("content-table")
   tbl.classes:insert(layout.class)
+  if layout.extra_class then tbl.classes:insert(layout.extra_class) end
   -- Keep narrow screens readable without making the whole page scroll sideways.
-  return pandoc.Div({tbl}, pandoc.Attr("", {"table-scroll"}, {
+  local scroll = pandoc.Div({tbl}, pandoc.Attr("", {"table-scroll"}, {
     ["tabindex"] = "0", ["role"] = "region", ["aria-label"] = layout.label
   }))
+  if layout.expandable then
+    -- Share the five-row preview control used by prepared model inputs.
+    -- All rows remain available without JavaScript and in print.
+    return pandoc.Div({scroll},
+      pandoc.Attr("adaboost-all-tuning-results", {"tuning-results-block"}))
+  end
+  return scroll
 end

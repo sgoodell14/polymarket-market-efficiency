@@ -140,6 +140,17 @@
     "placement": "float-left",
     "alt": "Markets projected onto PC1 and PC2, colored by topic, with seven numbered component-weight arrows enlarged for visibility. PC1 and PC2 explain 53.6 and 21.4 percent of variance."
   },
+  "26": {
+    "page": "NaiveBayes.qmd",
+    "notebook": "notebooks/05_naive_bayes.ipynb",
+    "cell_id": "a3d4c008",
+    "asset": "assets/naive-bayes/26_confusion_matrix.png",
+    "title": "Multinomial Naive Bayes Confusion Matrix",
+    "alt": "Confusion matrix for 110 test markets. Of 17 favorite losses, 10 were predicted as losses and seven as wins. Of 93 favorite wins, 10 were predicted as losses and 83 as wins.",
+    "placement": "wrap-previous-prose",
+    "prose_layout": "flow",
+    "side": "right"
+  },
   "27": {
     "page": "DecTrees.qmd",
     "source_image": "website/assets/decision-trees/dec_tree_structure.png",
@@ -162,7 +173,10 @@
     "side": "left",
     "size": "large",
     "source_on_preview": true,
-    "alt": "Entropy and Gini impurity curves plotted against class proportion, with both reaching their maximum at one half."
+    "alt": "Entropy and Gini impurity curves plotted against class proportion, with both reaching their maximum at one half.",
+    "caption_math_replacements": {
+      "\\mathbf{p}": "p"
+    }
   },
   "29": {
     "page": "DecTrees.qmd",
@@ -237,15 +251,104 @@
     "prose_layout": "columns-first",
     "side": "right"
   },
-  "26": {
-    "page": "NaiveBayes.qmd",
-    "notebook": "notebooks/05_naive_bayes.ipynb",
-    "cell_id": "a3d4c008",
-    "asset": "assets/naive-bayes/26_confusion_matrix.png",
-    "title": "Multinomial Naive Bayes Confusion Matrix",
-    "alt": "Confusion matrix for 110 test markets. Of 17 favorite losses, 10 were predicted as losses and seven as wins. Of 93 favorite wins, 10 were predicted as losses and 83 as wins.",
+  "33": {
+    "page": "Regression.qmd",
+    "source_image": "website/assets/lin_regression/linear_regression_diagram.png",
+    "asset": "assets/lin_regression/linear_regression_diagram.png",
+    "title": "Simple Linear Regression",
+    "alt": "Illustration of a fitted straight line relating age to height, with vertical residuals marked between observations and predictions.",
+    "source_on_preview": true,
+    "placement": "wrap-previous-prose",
+    "prose_layout": "columns-first",
+    "side": "right"
+  },
+  "34": {
+    "page": "Regression.qmd",
+    "source_image": "website/assets/logistic_reg/Logistic-curve.svg",
+    "asset": "assets/logistic_reg/Logistic-curve.svg",
+    "title": "Logistic Sigmoid Function",
+    "alt": "The sigmoid curve maps a linear score to a probability between zero and one.",
+    "source_on_preview": true,
+    "placement": "wrap-previous-prose",
+    "prose_layout": "columns-first",
+    "side": "right"
+  },
+  "35": {
+    "page": "Regression.qmd",
+    "asset": "assets/lin_regression/validation_RMSE_byfold.png",
+    "title": "Linear Regression vs No Change Baseline",
+    "alt": "Linear regression and no-change baseline RMSE across five validation folds.",
+    "presentation": "overview",
+    "notebook": "notebooks/07_linear_regression.ipynb",
+    "cell_id": "b94994b1"
+  },
+  "36": {
+    "page": "Regression.qmd",
+    "source_image": "website/assets/lin_regression/predict_v_actual_plot.png",
+    "asset": "assets/lin_regression/predict_v_actual_plot.png",
+    "title": "Predicted vs Actuals",
+    "alt": "Test-market predicted versus actual price changes in percentage points, with a diagonal reference line for perfect agreement.",
+    "presentation": "overview"
+  },
+  "37": {
+    "page": "Regression.qmd",
+    "source_image": "website/assets/lin_regression/residuals_plot.png",
+    "asset": "assets/lin_regression/residuals_plot.png",
+    "title": "Residuals Plot",
+    "alt": "Test-set residuals, actual minus predicted price change, plotted against predicted change, with a horizontal zero line.",
+    "presentation": "overview",
+    "pair_with_previous": "36",
+    "pair_class": "method-linear-diagnostics"
+  },
+  "38": {
+    "page": "Regression.qmd",
+    "source_image": "website/assets/logistic_reg/validation_results_acc_brier.png",
+    "asset": "assets/logistic_reg/validation_results_acc_brier.png",
+    "title": "Logistic Regression Validation Tuning",
+    "alt": "Mean five-fold validation accuracy and Brier score for five C settings; C of 0.10 is marked as selected.",
+    "presentation": "overview"
+  },
+  "39": {
+    "page": "Regression.qmd",
+    "source_image": "website/assets/logistic_reg/log_regression_confusion_matrix.png",
+    "asset": "assets/logistic_reg/log_regression_confusion_matrix.png",
+    "title": "Confusion Matrix: Classification Performance",
+    "alt": "Logistic regression test confusion matrix: one favorite loss detected, 16 losses missed, one false loss prediction, and 92 wins correctly classified.",
+    "placement": "wrap-previous-prose",
+    "prose_paragraphs": 2,
+    "prose_layout": "flow",
+    "side": "right"
+  },
+  "40": {
+    "page": "AdaBoost.qmd",
+    "source_image": "website/assets/adaboost/bagging vs boosting diagram.png",
+    "asset": "assets/adaboost/bagging vs boosting diagram.png",
+    "title": "Bagging vs Boosting",
+    "source_on_preview": true,
+    "alt": "Bagging fits trees to sampled data in parallel; boosting sequentially reweights observations and combines learners with a weighted vote.",
+    "presentation": "overview"
+  },
+  "41": {
+    "page": "AdaBoost.qmd",
+    "source_image": "website/assets/adaboost/ada_decision_boundaries.png",
+    "asset": "assets/adaboost/ada_decision_boundaries.png",
+    "title": "Boosting Decision Boundaries",
+    "source_on_preview": true,
+    "alt": "Four panels illustrate changing observation weights and decision boundaries as weak classifiers are combined.",
+    "presentation": "overview",
     "placement": "wrap-previous-prose",
     "prose_layout": "flow",
     "side": "right"
+  },
+  "42": {
+    "page": "AdaBoost.qmd",
+    "asset": "assets/adaboost/bestAda_testSet_confusion_matrix.png",
+    "title": "Confusion Matrix: Classification Performance",
+    "alt": "AdaBoost test confusion matrix with 25 estimators and learning rate 0.1: zero losses detected, 17 losses missed, zero false loss predictions, and 93 wins correctly classified.",
+    "notebook": "notebooks/09_adaboost.ipynb",
+    "cell_id": "7fccbe24",
+    "placement": "wrap-previous-prose",
+    "prose_layout": "flow",
+    "side": "left"
   }
 }

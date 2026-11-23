@@ -55,12 +55,12 @@ website:
             href: NaiveBayes.qmd
           - text: "DecTrees"
             href: DecTrees.qmd
-      - section: "Later modules"
-        contents:
           - text: "Regression"
             href: Regression.qmd
           - text: "AdaBoost"
             href: AdaBoost.qmd
+      - section: "Later modules"
+        contents:
           - text: "Gradient Boosting"
             href: GradientBoosting.qmd
           - text: "XGBoost"
@@ -75,13 +75,14 @@ format:
     filters:
       - filters/worked-example.lua
       - filters/table-layout.lua
+      - filters/model-sample-links.lua
       - filters/figure-layout.lua
       - filters/notebook-links.lua
     include-after-body:
       text: |
         <link rel="stylesheet" href="assets/vendor/glightbox.min.css">
         <script src="assets/vendor/glightbox.min.js" defer></script>
-        <script src="assets/reference-navigation.js?v=20261101-csv-titles" defer></script>
+        <script src="assets/reference-navigation.js?v=20261121-five-row-tuning" defer></script>
     theme: [cosmo, theme.scss]
     grid:
       sidebar-width: 235px
