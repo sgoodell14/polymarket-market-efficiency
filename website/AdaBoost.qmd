@@ -6,7 +6,7 @@ lightbox:
 
 ## Overview
 
-Bootstrap aggregation, or bagging, involves an ensemble of independently trained models that combine votes or average to make a prediction.  $B$ samples are drawn with replacement from the training data, each fit to a corresponding model.  The bootstrapping process creates variety in the ensemble; averaging reduces how much predictions fluctuate across training samples.  However, increasing $B$ does not necessarily eliminate systematic bias shared by the individual models; even a large ensemble can consistently make similar errors.
+Bootstrap aggregation, or bagging, involves an ensemble of independently trained models that combine votes or average to make a prediction.  B samples are drawn with replacement from the training data, each fit to a corresponding model.  The bootstrapping process creates variety in the ensemble; averaging reduces how much predictions fluctuate across training samples.  However, increasing B does not necessarily eliminate systematic bias shared by the individual models; even a large ensemble can consistently make similar errors.
 
 ::: {.method-figure .method-figure-overview .source-on-preview #figure-40}
 
@@ -21,7 +21,7 @@ Citation: *Dr. Osita Onyejekwe, course materials*
 
 Boosting, on the other hand, refers to the process of learning through a sequence of simple models, combining to make a prediction.  Unlike bagging, each model in the ensemble sees weights set by the models before it, thereby changing what each successive model focuses on.  Each simple model, called a weak learner, fit rules that must correctly classify more than half of the total training weight.
 
-AdaBoost, a member of the boosting family, typically employs stumps as weak learners.  Stumps are one-split trees that assign classes based on a threshold of one feature at a time.  During training, the weighted error ($\epsilon_{m}$) determines the vote weight ($\alpha_{m}$) of each stump, and the relative weight ($w_{i}^{(m)}$) of misclassified observations is increased.  New observations flow through the fitted ensemble and are classified by the sign ($H(x)$) of the weighted vote ($F_{M}(x)$) from the stumps.
+AdaBoost, a member of the boosting family, typically employs stumps as weak learners. Stumps are one-split trees that assign classes based on a threshold of one feature at a time. During training, the weighted error ($\epsilon_{m}$) determines the vote weight ($\alpha_{m}$) of each stump, and the relative weight ($w_{i}^{(m)}$) of misclassified observations is increased. New observations flow through the fitted ensemble and are classified by the sign ($H(x)$) of the weighted vote ($F_{M}(x)$) from the stumps.
 
 **Weighted error**
 

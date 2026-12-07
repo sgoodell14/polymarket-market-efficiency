@@ -1,8 +1,231 @@
 ---
 title: "Gradient Boosting"
-toc: false
+lightbox:
+  effect: fade
 ---
 
-::: {.eyebrow}
-Later course module
+## Overview
+
+Like AdaBoost, gradient boosting utilizes a sequential ensemble of weak learners to improve predictions; in other words, boosting, as their namesakes suggest.  AdaBoost was originally developed for classification through the minimization of exponential loss by increasing the weights of misclassified observations.  Gradient boosting generalizes this method, allowing for various loss functions for both classification and continuous prediction.  In this analysis, gradient boosting is employed as a binary classifier, trained using log-loss.
+
+::: {.method-figure .method-figure-overview #figure-43}
+
+[Gradient boosting for binary classification]{.method-figure-title}  
+[![](assets/gradient_boosting/gb_diagram.png){fig-alt="Binary-classification gradient boosting: each stump contributes a score correction to the running log-odds, then probabilities and pseudo-residuals are updated before fitting the next stump."}](#figure-43){.figure-preview aria-haspopup="dialog"}
+
+[Figure 43: Each stump learns from the current pseudo-residuals and contributes a correction to the running log-odds score, scaled by the learning rate. Predicted probabilities and pseudo-residuals are then updated and refit on the next stump.]{.method-caption}
+
 :::
+
+Each tree is fit to the negative gradient, or pseudo-residuals—the difference between the observed outcome and the current predicted probability, indicating how much, and in which direction, the prediction missed.  For continuous prediction using squared-error loss, the pseudo-residuals are the ordinary residuals: the observed values minus the current predicted values.  In both cases, a negative pseudo-residual indicates that the prediction was too high, while a positive pseudo-residual indicates that it was too low.  Each tree learns patterns in the error magnitude and direction, contributing that information to the ensemble’s running sum:
+
+**Running Sum (Binary** **Classification)**
+
+$$F_{M}(x) = F_{0} + \nu\sum_{m = 1}^{M}h_{m}(x)$$
+
+Caption: In the running sum for binary classification, $F_{M}(x)$ represents the final score for an observation with $M$ trees, expressed in log-odds.  $F_{0}$ is the starting score, calculated by converting the training set’s overall favorite-win rate into log-odds.  Each tree correction, $h_{m}(x)$, is summed and scaled with a learning rate, $v$.
+
+:::: {.method-prose .method-prose-right .method-prose-flow}
+
+::: {.method-figure .method-figure-overview .source-on-preview #figure-44}
+
+[Log-loss by round]{.method-figure-title}  
+[![](assets/gradient_boosting/training_val_loss_byRound.png){fig-alt="Training and validation log-loss across boosting rounds at learning rates 1.0 and 0.1, with circles marking the validation minima."}](#figure-44){.figure-preview aria-haspopup="dialog"}
+
+[Figure 44: In this example fit, training loss continues to fall while validation loss eventually rises. The smaller learning rate, 0.1, reaches a lower validation loss at a later round than rate=1.0; use early stopping to identify the validation minimum loss, marked with circles.]{.method-caption}
+
+:::
+
+The running sum combines an initial prediction with each tree’s correction, scaled by the learning rate, to produce the final log-odds score.  As in logistic regression, the sigmoid function converts the final log-odds score into a probability.  A predicted favorite-win probability above 0.5 produces a win prediction; otherwise, the model predicts a loss.  The learning rate is tuned during validation.  A high learning rate, like $\nu = 1$, applies each tree’s full correction, potentially reducing training loss quickly but increasing the risk of fitting noise and overfitting.  Smaller learning rates make more gradual adjustments and generally require more trees to minimize loss.  Training loss generally decreases as trees are added, but validation loss can begin to rise as the model increasingly fits noise.  Early stopping techniques monitor validation loss and stop adding trees when it no longer improves for a specified number of rounds.
+
+Citation: *Dr. Osita Onyejekwe, course materials*
+
+::::
+
+## Data Prep
+
+Consistent with previous supervised classification models, gradient boosting modeling was performed on the original prepared dataset: 565 markets, each with a favorite probability recorded 24 hours prior to the observed event. 18 markets had a favorite probability of 50%, without an identifiable favorite. Those 18 were excluded, leaving 547 markets: 462 observed favorite wins and 85 losses.  An outcome label was assigned based on whether the favored outcome at the 24-hour cutoff matched the observed outcome:
+
+- 1: the favored outcome at the cutoff won
+
+- 0: the favored outcome at the cutoff lost
+
+The 547 remaining markets consisted of 462 favorite wins and 85 favorite losses.  Initial predictors included favorite probability, distinct wallets, large-purchase favorite share, prior 24-hour price change, and market topic.  All predictors were limited to information available at the forecast cutoff (~24 hours prior to the event).  Large-purchase share was unavailable for 116 markets; price change was unavailable for 40.  Large-purchase status categories and missing price change indicators were retained, and these markets remained in the sample.
+
+Missing numeric values were filled with training data medians.  No scaling was applied.  Categorical preparation employed one-hot-coded market topics and purchase statuses, omitting one reference category from each.  In total, the initial analysis included nine numerical model inputs; the outcome label was stored separately.  Training/testing splits matched that of previous classifiers: 437 training markets and 110 test markets (80/20), with random_state=14.  Stratification preserved approximate target class proportions.  No markets appeared in both sets to ensure performance is evaluated on markets the model has not seen during training, reducing the risk of overstating its ability to predict new observations.
+
+The training dataset was shuffled and then divided into five stratified folds; imputation and encoding were fitted within each fold’s training portion, keeping validation and test information out of preprocessing.  An expanded predictor set—including wallet-activity concentration and price movement per hour—was evaluated, using the same split and validation folds.
+
+**Gradient boosting predictors**
+
+| **Predictor** | **Definition** | **Model representation** | **Retained in final model** |
+| --- | --- | --- | --- |
+| Favorite probability | The probability of the favored outcome at the forecast cutoff | Numeric probability | Yes |
+| Distinct wallets | Number of unique wallets appearing in the market | Numeric count | Yes |
+| Large-purchase favorite share | The share of qualifying large-purchase dollars supporting the cutoff favorite; large refers to purchases at least five times the market’s median BUY value | Numeric dollar share | Yes |
+| Large-purchase status | Describes the availability or reason for absence of large-purchase favorite share | One-hot indicators; available is the reference | Yes |
+| Price trend | The cutoff favorite’s probability at cutoff minus the same outcome’s probability 24 hours earlier | Change in percentage points | Yes |
+| Price-trend missing | Indicates availability of the price trend | Binary indicator: 1 = missing; 0 = observed | Yes |
+| Market topic | The defined topic of the market | One-hot indicators; Economics is the reference | Yes |
+| Wallet-activity concentration | Herfindahl–Hirschman Index (HHI): HHI = Σsᵢ², where sᵢ is wallet i’s share of the market’s total recorded dollar activity | Numeric concentration index (HHI) | No; expanded model only |
+| Price movement per hour | Sum of absolute probability changes, in percentage points, divided by total elapsed hours across adjacent price observations separated by 30–90 minutes | Percentage points per hour | No; expanded model only |
+
+Table 32: Gradient boosting predictors, model representations, and inclusion in the retained feature set.
+
+**Gradient boosting sample — original values**
+
+| **Feature** | **Training market 1241888** | **Testing market 691922** |
+| --- | --- | --- |
+| Favorite probability | 0.7150 | 0.5100 |
+| Distinct wallets | 3 | 9 |
+| Large-purchase favorite share | Missing | 1.0000 |
+| Prior favorite-price change (pp) | 5.5000 | -14.0000 |
+| Market topic | Sports | Economics |
+| Large-purchase status | no qualifying purchases | available |
+| Price-trend missing | 0 | 0 |
+
+**Gradient boosting sample — prepared model inputs**
+
+| **Feature** | **Training market 1241888** | **Testing market 691922** |
+| --- | --- | --- |
+| Favorite probability | 0.7150 | 0.5100 |
+| Distinct wallets | 3 | 9 |
+| Large-purchase favorite share | 0.9885 | 1.0000 |
+| Prior favorite-price change (pp) | 5.5000 | -14.0000 |
+| Market topic: Politics | 0 | 0 |
+| Market topic: Sports | 1 | 0 |
+| Large-purchase status: no purchases | 0 | 0 |
+| Large-purchase status: no qualifying purchases | 1 | 0 |
+| Price-trend missing | 0 | 0 |
+| Target stored separately | 0 (favorite lost) | Reserved for evaluation |
+
+Table 33: A sample of two market observations, before and after preparation for gradient boosting modeling.  Outcome labels are stored separately from the predictors, with the test label reserved for evaluation.  Preview data is transposed for readability.
+
+## Coding
+
+::: {.section-references}
+Coding Notebook: [10_gradient_boosting](downloads/current/10_gradient_boosting.html "View the saved Gradient Boosting notebook with code and outputs")
+:::
+
+## Results
+
+### Validation and Model Selection
+
+Five-fold stratified cross-validation was used for gradient boosting tuning within the 437 training markets.  Tuning parameters included 25, 50, 100, 200, and 500 trees; learning rates of 0.01, 0.05, 0.1, 0.5, and 1.0. Maximum tree depth remained fixed at 3; each was tested on the original as well as the expanded feature set (Table 32)—a total of 50 configurations.  Models were trained using log-loss.  Mean accuracy across the folds was used for model selection, with Brier score used as a tiebreaker.  Loss precision, recall and F1 provide further performance detail.
+
+The original feature set, tuned to 25 trees with learning rate 0.05 achieved the highest mean validation accuracy of the 50 configurations tested (84.67%) and was therefore selected for final evaluation.  The selected model also achieved the lowest Brier score during validation (0.1141).  Although the selected model outperformed the market baseline in validation, mean loss recall was just 4.51%, suggesting a limited ability to detect favorite losses.
+
+::: {.method-figure .method-figure-overview #figure-45}
+
+[Gradient Boosting: Mean Validation Error]{.method-figure-title}  
+[![](assets/gradient_boosting/validation_error.png){fig-alt="Mean five-fold validation error across tree counts for each learning rate, using the original features."}](#figure-45){.figure-preview aria-haspopup="dialog"}
+
+[Figure 45: Mean five-fold validation error for the original feature set as trees are added, with a separate curve for each learning rate.]{.method-caption}
+
+:::
+
+Additional trees often reduced validation accuracy.  The original features at learning rate 0.01 remained at 84.44% for tree count 25-100, matching the market baseline’s accuracy.  At tree count 200 and 500, accuracy dropped to 82.16% and 81.25%, respectively.  Adding wallet concentration and price movement per hour did not improve validation accuracy; the best expanded-feature model scored 0.23 percentage points below the best model using the original features.
+
+**Original and expanded features — mean validation results**
+
+| **Feature set** | **Trees** | **Learning rate** | **Accuracy** | **Brier** | **Loss precision** | **Loss recall** | **Loss F1** |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Original | 25 | 0.05 | 84.67% | 0.1141 | 0.2333 | 0.0451 | 0.0750 |
+| Original | 100 | 0.01 | 84.44% | 0.1142 | 0.1000 | 0.0143 | 0.0250 |
+| Original | 50 | 0.01 | 84.44% | 0.1179 | 0.0000 | 0.0000 | 0.0000 |
+| Expanded | 50 | 0.01 | 84.44% | 0.1201 | 0.0000 | 0.0000 | 0.0000 |
+| Original | 25 | 0.01 | 84.44% | 0.1226 | 0.0000 | 0.0000 | 0.0000 |
+| Expanded | 25 | 0.01 | 84.44% | 0.1232 | 0.0000 | 0.0000 | 0.0000 |
+| Expanded | 100 | 0.01 | 83.30% | 0.1185 | 0.0000 | 0.0000 | 0.0000 |
+| Expanded | 25 | 0.05 | 82.84% | 0.1186 | 0.0500 | 0.0143 | 0.0222 |
+| Expanded | 50 | 0.5 | 82.60% | 0.1516 | 0.3802 | 0.2615 | 0.3029 |
+| Original | 100 | 0.1 | 82.39% | 0.1284 | 0.3861 | 0.2363 | 0.2891 |
+| Expanded | 200 | 0.01 | 82.17% | 0.1190 | 0.3133 | 0.0593 | 0.0911 |
+| Original | 200 | 0.01 | 82.16% | 0.1154 | 0.1400 | 0.0604 | 0.0842 |
+| Original | 25 | 0.1 | 82.16% | 0.1179 | 0.3733 | 0.1055 | 0.1458 |
+| Original | 50 | 0.1 | 82.16% | 0.1231 | 0.3722 | 0.1780 | 0.2287 |
+| Original | 200 | 0.05 | 82.16% | 0.1304 | 0.3839 | 0.2374 | 0.2911 |
+| Expanded | 50 | 1 | 81.70% | 0.1699 | 0.3875 | 0.2945 | 0.3325 |
+| Expanded | 50 | 0.05 | 81.48% | 0.1219 | 0.2050 | 0.0879 | 0.1224 |
+| Original | 200 | 0.1 | 81.48% | 0.1432 | 0.3711 | 0.2495 | 0.2907 |
+| Original | 25 | 0.5 | 81.26% | 0.1435 | 0.4179 | 0.3088 | 0.3438 |
+| Original | 500 | 0.01 | 81.25% | 0.1229 | 0.3190 | 0.1495 | 0.1921 |
+| Original | 50 | 0.05 | 81.24% | 0.1168 | 0.1400 | 0.0758 | 0.0972 |
+| Expanded | 25 | 0.1 | 81.02% | 0.1225 | 0.1897 | 0.0879 | 0.1182 |
+| Expanded | 500 | 0.05 | 81.01% | 0.1532 | 0.3181 | 0.2033 | 0.2403 |
+| Expanded | 25 | 0.5 | 81.00% | 0.1442 | 0.3400 | 0.2626 | 0.2933 |
+| Original | 100 | 0.05 | 80.79% | 0.1231 | 0.2702 | 0.1495 | 0.1855 |
+| Original | 200 | 0.5 | 80.79% | 0.1833 | 0.3617 | 0.2791 | 0.3083 |
+| Expanded | 50 | 0.1 | 80.79% | 0.1256 | 0.2474 | 0.1462 | 0.1825 |
+| Original | 500 | 0.1 | 80.79% | 0.1659 | 0.3356 | 0.2341 | 0.2636 |
+| Expanded | 200 | 0.5 | 80.78% | 0.1791 | 0.2979 | 0.1901 | 0.2287 |
+| Expanded | 200 | 0.1 | 80.78% | 0.1514 | 0.2691 | 0.1879 | 0.2186 |
+| Expanded | 500 | 0.01 | 80.56% | 0.1256 | 0.2317 | 0.1473 | 0.1799 |
+| Expanded | 100 | 1 | 80.55% | 0.1757 | 0.3304 | 0.2505 | 0.2833 |
+| Expanded | 200 | 0.05 | 80.33% | 0.1372 | 0.2979 | 0.1901 | 0.2265 |
+| Original | 500 | 0.05 | 80.33% | 0.1497 | 0.3450 | 0.2484 | 0.2808 |
+| Expanded | 100 | 0.5 | 80.32% | 0.1671 | 0.3165 | 0.2626 | 0.2849 |
+| Expanded | 100 | 0.05 | 80.11% | 0.1275 | 0.2137 | 0.1319 | 0.1624 |
+| Expanded | 500 | 0.1 | 80.10% | 0.1677 | 0.2658 | 0.1747 | 0.2058 |
+| Original | 100 | 0.5 | 79.65% | 0.1753 | 0.3299 | 0.2637 | 0.2869 |
+| Original | 50 | 1 | 79.64% | 0.1762 | 0.3403 | 0.2945 | 0.3132 |
+| Expanded | 100 | 0.1 | 79.64% | 0.1360 | 0.2405 | 0.1736 | 0.1999 |
+| Original | 500 | 1 | 79.64% | 0.1968 | 0.3275 | 0.2791 | 0.2996 |
+| Original | 25 | 1 | 79.43% | 0.1697 | 0.3635 | 0.3242 | 0.3367 |
+| Expanded | 25 | 1 | 79.41% | 0.1716 | 0.3113 | 0.2626 | 0.2789 |
+| Original | 500 | 0.5 | 79.19% | 0.1894 | 0.3136 | 0.2780 | 0.2890 |
+| Original | 50 | 0.5 | 79.19% | 0.1614 | 0.3112 | 0.2637 | 0.2764 |
+| Original | 100 | 1 | 79.18% | 0.1887 | 0.3071 | 0.2495 | 0.2723 |
+| Expanded | 500 | 1 | 79.18% | 0.1997 | 0.2847 | 0.2341 | 0.2554 |
+| Expanded | 200 | 1 | 78.95% | 0.1980 | 0.2734 | 0.2198 | 0.2423 |
+| Expanded | 500 | 0.5 | 78.72% | 0.1974 | 0.2136 | 0.1593 | 0.1769 |
+| Original | 200 | 1 | 78.50% | 0.2005 | 0.3075 | 0.2791 | 0.2893 |
+
+Table 34: All 50 original- and expanded-feature configurations, ranked by highest mean validation accuracy and then lowest Brier score.
+
+### Test Set Results
+
+**Market baseline and Gradient Boosting on the same 110 test markets**
+
+| **Forecast or model** | **Accuracy** | **Brier** | **Loss precision** | **Loss recall** | **Loss F1** |
+| --- | --- | --- | --- | --- | --- |
+| Market favorite | 84.55% | 0.0873 | 0.0000 | 0.0000 | 0.0000 |
+| Gradient boosting: 25 trees, rate 0.05 | 82.73% | 0.1044 | 0.0000 | 0.0000 | 0.0000 |
+
+:::: {.method-prose .method-prose-right .method-prose-flow}
+
+::: {.method-figure #figure-46}
+
+[Gradient Boosting: Test Confusion Matrix]{.method-figure-title}  
+[![](assets/gradient_boosting/test_confusion_matrix.png){fig-alt="Gradient boosting test confusion matrix: zero losses detected, 17 losses missed, two false loss predictions, and 91 wins correctly classified."}](#figure-46){.figure-preview aria-haspopup="dialog"}
+
+[Figure 46: The selected gradient boosting model correctly classifies 91 of 110 test markets. It misses all 17 favorite losses and incorrectly flags two winners as losses.]{.method-caption}
+
+:::
+
+The small accuracy advantage over market probability shown in validation did not persist in the test set.  During final evaluation, the selected gradient boosting model correctly classified 91 of the 110 test markets (82.73%), 1.82 percentage points lower than the market baseline (84.55%).  None of the 17 actual losses were flagged; both markets flagged as market losses were actual favorite wins, pushing overall accuracy below the baseline.  Brier score improved between validation and testing; the model’s probability estimation (0.1044) improved over AdaBoost (0.1073) but remained worse than the market probabilities (0.0873).
+
+::::
+
+### Model comparison
+
+**Selected classification models on the same 110 test markets**
+
+| **Forecast or model** | **Accuracy** | **Brier** | **Loss precision** | **Loss recall** | **Loss F1** |
+| --- | --- | --- | --- | --- | --- |
+| Market favorite | 84.55% | 0.0873 | 0.0000 | 0.0000 | 0.0000 |
+| Multinomial Naïve Bayes | 84.55% | 0.0998 | 0.5000 | 0.5882 | 0.5405 |
+| Decision tree: depth 4 | 84.55% | 0.0931 | 0.0000 | 0.0000 | 0.0000 |
+| Logistic regression (C = 0.10) | 84.55% | 0.0947 | 0.5000 | 0.0588 | 0.1053 |
+| AdaBoost: 25 stumps | 84.55% | 0.1073 | 0.0000 | 0.0000 | 0.0000 |
+| Gradient boosting: 25 trees, rate 0.05 | 82.73% | 0.1044 | 0.0000 | 0.0000 | 0.0000 |
+
+Table 35: Selected classification models and the market benchmark evaluated on the same 110 test markets. Brier uses predicted win probabilities; loss precision, recall and F1 treat favorite loss as positive.
+
+No selected model has exceeded the market baseline accuracy or probability estimation in final evaluation.  As noted earlier, comparing model performance can be misleading.  For instance, Naïve Bayes was not tuned and tested with a hard-coded smoothing parameter (α=1) with default class priors.  Decision tree depth was compared directly to the test set rather than validation.  Performance likely benefits from this model selection methodology, and it’s not defensible as independently validated.
+
+Despite being the only accuracy outlier thus far, gradient boosting performed similarly to another boosting variant, AdaBoost.  Gradient boosting and AdaBoost both failed to detect a favorite loss and rarely predicted favorite losses at all.  AdaBoost didn’t flag a single market, predicting the market favorite to win every time; gradient boosting flagged just two, both false positives.
+
+## Conclusions
+
+During validation, added complexity in the form of additional trees and expanded feature set did not reliably improve predictions.  Like AdaBoost, models with relatively few boosting rounds, low learning rates, and the smaller feature set performed better in validation—surpassing market baseline accuracy, in one case.  The slight validation advantage over the market benchmark, however, did not persist in the held-out test set.  In another similarity with AdaBoost, gradient boosting struggled to assign the minority class.  Just two favorite losses were flagged, both false positives.  The low learning rate and lower tree count encourage smaller, gradual adjustments from the initial lean towards a favorite win, potentially explaining the rarity of predicted favorite losses.

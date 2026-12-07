@@ -8,14 +8,18 @@
     "render_notebook": true,
     "target": "downloads/current/04_pca.html",
     "title": "View the saved PCA notebook with code and outputs",
-    "previous_targets": ["downloads/current/04_pca.ipynb"]
+    "previous_targets": [
+      "downloads/current/04_pca.ipynb"
+    ]
   },
   "003_clustering": {
     "source": "notebooks/03_clustering.ipynb",
     "render_notebook": true,
     "target": "downloads/current/03_clustering.html",
     "title": "View the saved Clustering notebook with code and outputs",
-    "previous_targets": ["downloads/current/03_clustering.ipynb"]
+    "previous_targets": [
+      "downloads/current/03_clustering.ipynb"
+    ]
   },
   "EDA Notebook and Data": {
     "target": "downloads/current/eda-notebook-and-data.zip",
@@ -142,21 +146,21 @@
     ]
   },
   "Trade fields example": {
-    "target": "assets/cleaning-snapshots/01_trade_fields_before_after.png",
+    "target": "assets/data-prep-eda/cleaning-snapshots/01_trade_fields_before_after.png",
     "title": "Before and after: selected actual fields from saved and prepared data"
   },
   "Repeated rows example": {
-    "target": "assets/cleaning-snapshots/02_repeated_row_flags.png",
+    "target": "assets/data-prep-eda/cleaning-snapshots/02_repeated_row_flags.png",
     "title": "Selected repeated-row flags from the prepared trades table",
     "previous_targets": [
-      "assets/cleaning-snapshots/02_repeated_rows_before_after.png"
+      "assets/data-prep-eda/cleaning-snapshots/02_repeated_rows_before_after.png"
     ]
   },
   "Empty history example": {
-    "target": "assets/cleaning-snapshots/03_empty_history_flags.png",
+    "target": "assets/data-prep-eda/cleaning-snapshots/03_empty_history_flags.png",
     "title": "Selected empty-history flags and summaries from the prepared markets table",
     "previous_targets": [
-      "assets/cleaning-snapshots/03_empty_history_before_after.png"
+      "assets/data-prep-eda/cleaning-snapshots/03_empty_history_before_after.png"
     ]
   },
   "Original CSV (20 rows)": {
@@ -226,5 +230,17 @@
     "render_notebook": true,
     "target": "downloads/current/09_adaboost.html",
     "title": "View the saved AdaBoost notebook with code and outputs"
+  },
+  "10_gradient_boosting": {
+    "source": "notebooks/10_gradient_boosting.ipynb",
+    "render_notebook": true,
+    "target": "downloads/current/10_gradient_boosting.html",
+    "title": "View the saved Gradient Boosting notebook with code and outputs"
+  },
+  "11_xgboost": {
+    "source": "notebooks/11_xgboost.ipynb",
+    "render_notebook": true,
+    "target": "downloads/current/11_xgboost.html",
+    "title": "View the saved XGBoost notebook with code and outputs"
   }
 }

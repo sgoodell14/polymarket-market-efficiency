@@ -1,0 +1,3 @@
+market_id,split,favorite_probability,observed_wallet_count,large_purchase_favorite_share,favorite_change_pp_24h,topic_Politics,topic_Sports,large_purchase_status_no_purchases,large_purchase_status_no_qualifying_purchases,price_trend_missing
+1241888,train,0.7150000000000001,3.0,0.9884602823792419,5.500000000000005,0.0,1.0,0.0,1.0,0.0
+691922,test,0.51,9.0,1.0,-14.000000000000002,0.0,0.0,0.0,0.0,0.0

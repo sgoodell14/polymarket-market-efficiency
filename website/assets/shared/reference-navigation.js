@@ -1,6 +1,6 @@
 /* Preview references from either method page without moving the reader. */
 (() => {
-  const pages = ["Clustering.html", "PCA.html", "NaiveBayes.html", "DecTrees.html", "Regression.html", "AdaBoost.html"];
+  const pages = ["Clustering.html", "PCA.html", "NaiveBayes.html", "DecTrees.html", "Regression.html", "AdaBoost.html", "GradientBoosting.html", "XGBoost.html", "Conclusions.html"];
   const currentPage = location.pathname.split("/").pop();
   const main = document.querySelector("main");
   if (!pages.includes(currentPage) || !main) return;
@@ -42,6 +42,8 @@
   // Preserve text flow around floated figures, starting below their headings.
   // Measure the rendered heading space so wrapped titles and font changes fit.
   for (const figure of main.querySelectorAll(".method-figure-float")) {
+    // The XGBoost results paragraph starts beside the title, not the image.
+    if (figure.id === "figure-51") continue;
     const paragraph = figure.nextElementSibling;
     const image = figure.querySelector("img");
     if (!image || !paragraph?.matches("p")) continue;
@@ -107,6 +109,9 @@
     }
   }
   collect(main, currentPage);
+  for (const link of main.querySelectorAll('a.figure-preview:not([data-reference])')) {
+    link.setAttribute('aria-label', 'Enlarge image');
+  }
 
   for (const link of main.querySelectorAll("a[href]")) {
     const url = new URL(link.href, location.href);
@@ -255,6 +260,24 @@
     if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     event.stopPropagation();
+    // Author-supplied illustrations can intentionally omit a numbered caption.
+    if (!link.dataset.reference && link.querySelector('img')) {
+      const image = link.querySelector('img').cloneNode();
+      image.className = 'reference-preview-image';
+      title.textContent = 'Image preview';
+      content.replaceChildren(image);
+      const previewCaption = link.closest('.method-figure')?.dataset.previewCaption;
+      if (previewCaption) {
+        const caption = document.createElement('p');
+        caption.className = 'method-caption';
+        caption.textContent = previewCaption;
+        content.append(caption);
+      }
+      dialog.showModal();
+      content.scrollTop = 0;
+      document.body.classList.add('reference-preview-open');
+      return;
+    }
     showPreview(link.dataset.reference, Number(link.dataset.panel || 0));
   }, true);
 

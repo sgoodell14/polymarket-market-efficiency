@@ -1,8 +1,270 @@
 ---
 title: "XGBoost"
-toc: false
+lightbox:
+  effect: fade
 ---
 
-::: {.eyebrow}
-Later course module
+## Overview
+
+:::: {.method-prose .method-prose-right .method-prose-flow}
+
+::: {.method-figure .method-figure-overview #figure-47}
+
+[XGBoost: curvature to reduce log loss]{.method-figure-title}  
+[![](assets/xgboost/xgboost-two-observations-diagram.png){fig-alt="Two observations of opposite classes begin at a predicted probability of 20%. Individual log-loss curves and their combined leaf loss show the starting slopes and the combined minimum at 50%."}](#figure-47){.figure-preview aria-haspopup="dialog"}
+
+[Figure 47: Two observations in a leaf start with a 20% probability of class 1.  Increasing the predicted probability of class 1 lowers log loss for the actual class 1 observation but raises it for the class 0 observation.  The total log loss of the leaf (right) is minimized at 50%, the lowest point on the total loss curve.  XGBoost estimates the true minimum using the slope and curvature at the current prediction.  The slope of the dashed line illustrates the gradient of total log loss at the starting prediction.]{.method-caption}
+
 :::
+
+XGBoost—”extreme gradient boosting”—is a supervised learning model that extends the general gradient boosting method.  Like gradient boosting, weak learners are combined sequentially into an ensemble and updated with a running sum, scaled with learning rates.  Both facilitate various loss functions for both classification and continuous prediction.  XGBoost differs in its splitting criterion, leaf-output calculation, and levers for overfitting control.
+
+As discussed previously, gradient boosting splits observations based on similar negative gradients, or pseudo residuals.  XGBoost extends this method with curvature, which describes how the log loss slope changes given different predictions along the log-odds axis.  Gradient, the slope of the loss curve at the current prediction, and curvature provide an approximation of how potential updates would affect loss.  For all candidate splits, individual log losses are summed for all observations in the leaf to estimate its log-odds update.  It compares the estimated improvement from creating two child leaves with that of keeping the parent unsplit, accounting for regularization penalties. The split with the greatest positive gain is selected.
+
+::::
+
+:::: {.method-prose .method-prose-right .method-prose-flow}
+
+::: {.method-figure .method-figure-overview #figure-48}
+
+[Regularization penalizes leaf updates]{.method-figure-title}  
+[![](assets/xgboost/xgboost-regularization.png){fig-alt="Illustrative leaf updates for two observations starting at a predicted probability of 20%. With lambda increased from 0 to 1, the class-0 update shrinks from -1.25 to -0.17 and the class-1 update shrinks from +5 to +0.69 log-odds units."}](#figure-48){.figure-preview aria-haspopup="dialog"}
+
+[Figure 48: A proposed change of magnitude 1.25 log-odds receives a much smaller absolute penalty at $\mathbf{\lambda = 1}$ relative to the 5 log-odds change.  Example assumes learning rate=1; both proposed changes represent separate, single-observation leaves.]{.method-caption}
+
+:::
+
+XGBoost’s regularization parameters include $\lambda$ and $\gamma$.  The learning rate scales every leaf update by the same factor.  $\lambda$ penalizes the squared magnitude of leaf updates, encouraging smaller corrections unless a larger correction provides enough improvement in the training objective.   $\gamma$ penalizes each additional leaf in a tree; each split must lower loss enough to justify the extra leaf.  Both parameters can be tuned to reduce overfitting, ensuring that added complexity is sufficiently justified by a decrease in training loss.
+
+::::
+
+:::: {.method-prose .method-prose-right .method-prose-flow}
+
+::: {.method-figure .method-figure-overview .source-on-preview #figure-49}
+
+[Early stopping identifies optimal tree count]{.method-figure-title}  
+[![](assets/xgboost/xgboost-early-stopping.png){fig-alt="Illustrative training and validation log-loss curves. Validation loss is lowest at round 22; fitting stops after 50 further rounds without improvement, at round 72."}](#figure-49){.figure-preview aria-haspopup="dialog"}
+
+[Figure 49: Training loss only falls as rounds increase while validation loss decreases, then slowly climbs as the model begins to fit noise in the data.  Early stopping identifies the lowest loss validation round and stores it for final evaluation.]{.method-caption}
+
+:::
+
+While addition of more trees does not increase overfitting risk in bagging ensembles, too many boosting rounds can overfit.  Both general gradient boosting and XGBoost offer an early stopping tuning knob for validation.  The count and performance objective of each round is stored as the model trains. Training stops when the best validation loss has not improved for a specified number of consecutive rounds, called patience. The best-performing tree count is selected.
+
+Citation: *Adapted from* *Dr. Osita Onyejekwe, course materials*
+
+::::
+
+## Data Prep
+
+Consistent with previous supervised classification models, XGBoost modeling was performed on the original prepared dataset: 565 markets, each with a favorite probability recorded 24 hours prior to the observed event. 18 markets had a favorite probability of 50%, without an identifiable favorite. Those 18 were excluded, leaving 547 markets: 462 observed favorite wins and 85 losses.  An outcome label was assigned based on whether the favored outcome at the 24-hour cutoff matched the observed outcome:
+
+- 1: the favored outcome at the cutoff won
+
+- 0: the favored outcome at the cutoff lost
+
+Initial predictors included favorite probability, distinct wallets, large-purchase favorite share, prior 24-hour price change, and market topic.  All predictors were limited to information available at the forecast cutoff (~24 hours prior to the event).  Large-purchase share was unavailable for 116 markets; price change was unavailable for 40.  Large-purchase status categories and missing price change indicators were retained, and these markets remained in the sample.
+
+The initial training/testing splits matched that of previous classifiers: 437 training markets and 110 test markets (80/20), with random_state=14.  Stratification preserved approximate target class proportions.  No markets appeared in both sets to ensure performance is evaluated on markets the model has not seen during training, reducing the risk of overstating its ability to predict new observations.  Unlike AdaBoost and gradient boosting, this analysis used one fixed validation split, rather than five-fold cross-validation.  Within the 437 training markets, a further stratified 80/20 split created 349 fitting markets and 88 validation markets, with random_state=14.
+
+**XGBoost fitting, validation, and test partitions**
+
+| **Partition** | **Markets** | **Favorite wins** | **Favorite losses** |
+| --- | --- | --- | --- |
+| Fitting | 349 | 295 | 54 |
+| Validation | 88 | 74 | 14 |
+| Training total (fitting + validation) | 437 | 369 | 68 |
+| Testing | 110 | 93 | 17 |
+
+Table 36: 349 fitting and 88 validation markets were parsed from the original 437-market training set. The full training set was used to fit the tuned model.  110 markets were held out in the test set.
+
+Missing numeric values were filled with medians calculated from the 349 fitting markets.  No scaling was applied.  Categorical preparation employed one-hot-coded market topics and purchases statuses, omitting one reference category from each.  In total, the analysis included nine numerical model inputs; the outcome label was stored separately.
+
+The validation set was used for early stopping and comparison of tuning settings.  After selection, preprocessing and the retained model were refit on all 437 training markets using the selected number of trees, before evaluation on the same 110 test markets.
+
+**XGBoost predictors**
+
+| **Predictor** | **Definition** | **Model representation** | **Retained in final model** |
+| --- | --- | --- | --- |
+| Favorite probability | The probability of the favored outcome at the forecast cutoff | Numeric probability | Yes |
+| Distinct wallets | Number of unique wallets appearing in the market | Numeric count | Yes |
+| Large-purchase favorite share | The share of qualifying large-purchase dollars supporting the cutoff favorite; large refers to purchases at least five times the market’s median BUY value | Numeric dollar share | Yes |
+| Large-purchase status | Describes the availability or reason for absence of large-purchase favorite share | One-hot indicators; available is the reference | Yes |
+| Price trend | The cutoff favorite’s probability at cutoff minus the same outcome’s probability 24 hours earlier | Change in percentage points | Yes |
+| Price-trend missing | Indicates availability of the price trend | Binary indicator: 1 = missing; 0 = observed | Yes |
+| Market topic | The defined topic of the market | One-hot indicators; Economics is the reference | Yes |
+
+Table 37: The seven original variables become nine numeric inputs after one-hot encoding. Definitions and references match the earlier feature table.
+
+**XGBoost sample — original values**
+
+| **Feature** | **Fitting market 2454869** | **Validation market 3059586** | **Testing market 1447597** |
+| --- | --- | --- | --- |
+| Favorite probability | 0.5050 | 0.7700 | 0.9995 |
+| Distinct wallets | 0 | 0 | 21 |
+| Large-purchase favorite share | Missing | Missing | 0.9990 |
+| Prior favorite-price change (pp) | Missing | 1.0000 | -0.0000 |
+| Market topic | Sports | Sports | Politics |
+| Large-purchase status | no purchases | no purchases | available |
+| Price-trend missing | 1 | 0 | 0 |
+
+**XGBoost sample — inputs prepared for validation**
+
+| **Feature** | **Fitting market 2454869** | **Validation market 3059586** | **Testing market 1447597** |
+| --- | --- | --- | --- |
+| Favorite probability | 0.5050 | 0.7700 | 0.9995 |
+| Distinct wallets | 0 | 0 | 21 |
+| Large-purchase favorite share | 0.9859 | 0.9859 | 0.9990 |
+| Prior favorite-price change (pp) | 0.1000 | 1.0000 | -0.0000 |
+| Market topic: Politics | 0 | 0 | 1 |
+| Market topic: Sports | 1 | 1 | 0 |
+| Large-purchase status: no purchases | 1 | 1 | 0 |
+| Large-purchase status: no qualifying purchases | 0 | 0 | 0 |
+| Price-trend missing | 1 | 0 | 0 |
+| Target stored separately | 1 (favorite won) | Reserved for evaluation | Reserved for evaluation |
+
+Table 38: Original and prepared XGBoost inputs for three markets—one fitting, one validation, and one testing, transposed for readability. Outcome labels were stored separately from the predictors. Validation labels were employed for early stopping and model selection; test labels were reserved for final model evaluation.
+
+## Coding
+
+::: {.section-references}
+Coding Notebook: [11_xgboost](downloads/current/11_xgboost.html "View the saved XGBoost notebook with code and outputs")
+:::
+
+## Results
+
+### Validation and Model Selection
+
+Candidate models were trained on a 349-market fitting dataset and validated on a single, stratified, 88-market validation set.  54 total candidates were evaluated across a tuning grid of various learning rates, maximum tree depths, leaf-weight penalties ($\lambda$), and win-class weights.
+
+**XGBoost tuning settings**
+
+| **Setting** | **Values evaluated** | **Selected value** |
+| --- | --- | --- |
+| Learning rate | 0.01, 0.05, 0.1 | 0.1 |
+| Maximum depth | 1, 2, 4 | 2 |
+| Leaf-weight penalty (lambda) | 1.0, 10.0 | 1.0 |
+| Win-class weight | 1.0, 0.5, 0.2 | 1.0 |
+| Tree count | Up to 1,000; early stopping | 83 |
+| Stopping patience | 50 rounds without improved validation log-loss | 50 (fixed) |
+
+Table 39: 54 combinations of the four searched settings. Subsample and column sampling are fixed at 0.8; gamma is fixed at 0; random_state=14. The tree count is chosen by early stopping.
+
+Row and feature sampling rates were fixed at 0.8 throughout tuning to encourage variation between trees and help limit overfitting.  Maximum tree count was set at 1,000, with 50 rounds of patience without improved validation log loss.  Tree count with the lowest validation log loss was recorded and retained.  Accuracy was prioritized as the validation objective—Brier score was established as the tiebreaker if multiple models held the highest validation accuracy.
+
+::: {.method-figure .method-figure-overview #figure-50}
+
+[Validation Accuracy]{.method-figure-title}  
+[![](assets/xgboost/validation_accuracy.png){fig-alt="Six heatmaps compare validation accuracy across learning rates and tree depths, for each regularization and class-weight setting."}](#figure-50){.figure-preview aria-haspopup="dialog"}
+
+[Figure 50: Accuracy for all 54 configurations on the same 88 validation markets. Each panel fixes lambda and win-class weight; rows show depth and columns show learning rate. Early stopping counts vary throughout.]{.method-caption}
+
+:::
+
+**XGBoost — ten highest-ranked validation configurations**
+
+| **Trees** | **Learning rate** | **Depth** | **Lambda** | **Win weight** | **Accuracy** | **Brier** | **Loss F1** |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 83 | 0.1 | 2 | 1 | 1 | 87.50% | 0.0936 | 0.4762 |
+| 74 | 0.05 | 4 | 1 | 0.5 | 87.50% | 0.0962 | 0.5600 |
+| 80 | 0.1 | 2 | 1 | 0.5 | 87.50% | 0.0974 | 0.5926 |
+| 373 | 0.05 | 1 | 1 | 1 | 87.50% | 0.0977 | 0.4211 |
+| 37 | 0.1 | 4 | 1 | 0.5 | 87.50% | 0.1009 | 0.5217 |
+| 56 | 0.1 | 4 | 10 | 1 | 86.36% | 0.0965 | 0.3333 |
+| 203 | 0.05 | 4 | 10 | 0.5 | 86.36% | 0.0985 | 0.5000 |
+| 766 | 0.01 | 4 | 10 | 0.5 | 86.36% | 0.0998 | 0.5000 |
+| 521 | 0.01 | 2 | 1 | 1 | 86.36% | 0.0999 | 0.3333 |
+| 88 | 0.1 | 2 | 10 | 0.5 | 86.36% | 0.1002 | 0.5385 |
+
+Table 40: Rows follow the notebook ranking: highest validation accuracy, then lowest Brier. Five candidates reach 87.5% accuracy; the retained 83-tree model has the lowest Brier among them (0.0936).
+
+Five candidate models reached 87.5% accuracy.  The 83-tree model with learning rate 0.1, maximum depth 2, lambda 1, and equal win-loss weight marked the lowest Brier score (0.0936) of the group and was therefore selected for final evaluation against the held-out set.
+
+23 of the 54 candidates outpaced the market probability benchmark.  The selected model correctly classified 77 of 88 markets, versus 74 of 88 when always predicting a favorite win.  This could be due to simultaneous evaluation and selection bias.   The same validation set guided both early stopping and parameter selection, so its winning score may be optimistic.  Further, repeatedly selecting settings based on this small sample increases the risk of favoring configurations that performed well by chance.
+
+Lowering the favorite win-class weight to 0.5, thereby raising the relative favorite loss weight, occasionally improved accuracy with all other settings held constant.  However, Brier scores were worse in instances of tied accuracy between equal weight and 0.5 favorite win-class weight models.  The 0.2 favorite-win weight consistently reduced model accuracy.
+
+Preprocessing and the retained model were refit on all 437 training markets using the selected number of trees and evaluated on the 110 held-out test markets.
+
+### Test Set Results
+
+:::: {.method-prose .method-prose-right .method-prose-flow}
+
+::: {.method-figure .method-figure-overview #figure-51}
+
+[Test Confusion Matrix]{.method-figure-title}  
+[![](assets/xgboost/test_confusion_matrix.png){fig-alt="XGBoost test confusion matrix: one loss detected, 16 losses missed, two false loss predictions, and 91 wins correctly classified."}](#figure-51){.figure-preview aria-haspopup="dialog"}
+
+[Figure 51: The selected XGBoost model correctly classifies 92 of 110 test markets. It identifies one of 17 favorite losses, misses 16, and incorrectly flags two favorite wins as losses.]{.method-caption}
+
+:::
+
+Like gradient boosting, the accuracy advantage over market probability shown in validation did not persist in the test set.  During final evaluation, the selected XGBoost model correctly classified 92 of the 110 test markets (83.64%), one less market than the benchmark.  Brier score worsened slightly relative to validation (0.0936, versus 0.0955 in testing), once again underperforming the markets’ probability estimation.  The 83-tree model did flag several markets as favorite-losses.  Two false positives outweighed one true positive, pushing accuracy below the baseline.  Despite promising validation results, the tuned XGBoost model did not provide evidence of prediction accuracy of probability estimation beyond that of the markets themselves.  XGBoost achieved 83.64% accuracy versus the market’s 84.55%, with a worse Brier score: 0.0955 versus 0.0873.
+
+::::
+
+**XGBoost and market baseline**
+
+| **Forecast or model** | **Accuracy** | **Brier** | **Loss precision** | **Loss recall** | **Loss F1** |
+| --- | --- | --- | --- | --- | --- |
+| Market favorite | 84.55% | 0.0873 | 0.0000 | 0.0000 | 0.0000 |
+| XGBoost: 83 trees, rate 0.1 | 83.64% | 0.0955 | 0.3333 | 0.0588 | 0.1000 |
+
+Table 41: XGBoost trails the market by 0.91 percentage points in test accuracy and has a higher Brier score.
+
+### Feature Importance
+
+Feature importance was measured using gain, the estimated improvement in XGBoost’s training objective (prediction loss + penalties) from each split.  Each split was assigned to the feature partitioned, with gain extracted and averaged for each.  Each average was divided by the sum of averages to normalize each score, totaling to one.
+
+::: {.method-figure .method-figure-overview #figure-52}
+
+[Feature Importance]{.method-figure-title}  
+[![](assets/xgboost/feature_gain.png){fig-alt="Normalized gain by feature from the selected XGBoost model; market favorite probability contributes the largest share."}](#figure-52){.figure-preview aria-haspopup="dialog"}
+
+[Figure 52: Normalized gain from the selected full-training XGBoost model.]{.method-caption}
+
+:::
+
+Predictably, market favorite probability at forecast cutoff carried the most importance—more than double that of any other predictor.  Large-purchase favorite share was a distant second with a 0.14 normalized importance score.  Each topic received similar importance scores below 0.1, in line with the no qualifying large purchases missingness indicator.  The missing price trend flag was never split on and received a score of 0.
+
+### Individual Features Beyond Market Probability
+
+The inability for the models tested to exceed the market benchmark brought the signal provided by the features outside of market probability into question.  This motivated an exploratory analysis to assess the feature’s predictive information individually.  Each feature was paired with probability and evaluated on the same validation set with the selected tuning parameters, then compared to a model trained on market probability alone.  Early stopping varied among the tested models.
+
+**Probability-only and probability-plus-one-feature models**
+
+| **Features** | **Trees** | **Validation accuracy** | **Validation Brier** | **Additional correct markets** |
+| --- | --- | --- | --- | --- |
+| Probability only | 33 | 80.68% | 0.1127 | 0 |
+| Probability + distinct wallets | 63 | 84.09% | 0.1006 | +3 |
+| Probability + large-purchase share | 33 | 84.09% | 0.1100 | +3 |
+| Probability + prior price change | 35 | 82.95% | 0.1030 | +2 |
+| Probability + market topic | 36 | 81.82% | 0.1109 | +1 |
+
+Table 42: All comparisons use the same 349 fitting and 88 validation markets, selected non-tree settings, and early stopping.  Purchase status and the missing-trend flag were not tested individually.
+
+Each of the four individually tested pairs outpaced the validation accuracy and probability estimation of probability alone, providing preliminary evidence that the features carry predictive information beyond market probability alone.  The three features with the highest importance exhibited notable improvement over the probability-only baseline.  The distinct wallets/probability and large-purchase share/probability pairings each correctly classified three more markets than probability alone.  Prior price change improved the baseline by two additional classified markets.
+
+Despite evidence of signal, their usefulness in predicting favorite losses remains uncertain.  Neither the combination of features nor the individual pairings were able to surpass the market benchmark accuracy across a variety of models.  This suggests that while the features hold potential value within the fitted XGBoost model, it has not translated to improvement over the market baseline.
+
+**Final classification comparison**
+
+| **Forecast or model** | **Accuracy** | **Brier** | **Loss precision** | **Loss recall** | **Loss F1** |
+| --- | --- | --- | --- | --- | --- |
+| Market favorite | 84.55% | 0.0873 | 0.0000 | 0.0000 | 0.0000 |
+| Multinomial Naïve Bayes | 84.55% | 0.0998 | 0.5000 | 0.5882 | 0.5405 |
+| Decision tree: depth 4 | 84.55% | 0.0931 | 0.0000 | 0.0000 | 0.0000 |
+| Logistic regression (C = 0.10) | 84.55% | 0.0947 | 0.5000 | 0.0588 | 0.1053 |
+| AdaBoost: 25 stumps | 84.55% | 0.1073 | 0.0000 | 0.0000 | 0.0000 |
+| Gradient boosting: 25 trees, rate 0.05 | 82.73% | 0.1044 | 0.0000 | 0.0000 | 0.0000 |
+| XGBoost: 83 trees, rate 0.1 | 83.64% | 0.0955 | 0.3333 | 0.0588 | 0.1000 |
+
+Table 43: Selected classification models and the market benchmark evaluated on the same 110 test markets.
+
+XGBoost’s Brier score ranked third among the selected models, trailing just the decision tree and logistic regression’s Brier score.  However, probability estimation did not translate to strong classification accuracy.  XGBoost gave the second lowest accuracy, outpacing only general gradient boosting.  No selected model has exceeded the baseline accuracy in final evaluation as the markets themselves remain the best estimator of outcome probability.
+
+Despite a relatively low accuracy, XGBoost was one of just three models that correctly identified one of the 17 favorite losses.  Naïve Bayes (20 total predicted favorite losses, 10 true positives, 10 false positives) was the only model tested that surpassed 17 predicted favorite losses—the actual loss count.  XGBoost carried the next highest favorite loss prediction total with just three (1 true positive, 2 false positives).  Notably, decision tree depth was compared directly to the test set rather than validation, which could have benefitted test evaluation.
+
+## Conclusions
+
+As expected, market probability remained the most influential contributor among the original feature set, accounting for over 30% of normalized gain.  This supports the strengths of the markets—the price lean at the forecast cutoff provided plenty of evidence for which candidate would win.  Large-purchase direction emerged as the second-most influential feature, followed by notable contributions from wallet participation, and earlier price movements.  During the pairwise validation analysis, the three most important non-probability features each improved the probability-only model, providing preliminary evidence of useful information.  However, contributions exhibited in the model’s fitting did not translate to incremental improvement over the baseline in final evaluation.

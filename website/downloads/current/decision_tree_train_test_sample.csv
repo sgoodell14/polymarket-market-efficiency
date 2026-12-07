@@ -1,0 +1,3 @@
+dataset,market_id,favorite_probability,observed_wallet_count,favorite_won
+Training,1313583,0.67,0,0
+Testing,2168800,0.9995,53,

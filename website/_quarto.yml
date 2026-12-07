@@ -20,7 +20,7 @@ project:
     - .nojekyll
 website:
   title: "Crowd Forecasting"
-  favicon: assets/brand-mark.svg
+  favicon: assets/shared/brand-mark.svg
   description: "Information discovery, market calibration, and trader specialization in prediction markets."
   site-url: "https://sgoodell14.github.io/polymarket-market-efficiency/"
   search: false
@@ -29,7 +29,7 @@ website:
   navbar:
     background: "#faf9f6"
     foreground: "#202c29"
-    logo: assets/brand-mark.svg
+    logo: assets/shared/brand-mark.svg
     logo-alt: "Project mark"
     title: "Crowd Forecasting — Accuracy and Information on Polymarket <span class='navbar-author'>| Sam Goodell</span>"
     right:
@@ -59,8 +59,6 @@ website:
             href: Regression.qmd
           - text: "AdaBoost"
             href: AdaBoost.qmd
-      - section: "Later modules"
-        contents:
           - text: "Gradient Boosting"
             href: GradientBoosting.qmd
           - text: "XGBoost"
@@ -78,11 +76,13 @@ format:
       - filters/model-sample-links.lua
       - filters/figure-layout.lua
       - filters/notebook-links.lua
+      - filters/research-questions.lua
     include-after-body:
       text: |
-        <link rel="stylesheet" href="assets/vendor/glightbox.min.css">
-        <script src="assets/vendor/glightbox.min.js" defer></script>
-        <script src="assets/reference-navigation.js?v=20261121-five-row-tuning" defer></script>
+        <link rel="stylesheet" href="assets/shared/vendor/glightbox.min.css">
+        <script src="assets/shared/vendor/glightbox.min.js" defer></script>
+        <script src="assets/shared/reference-navigation.js?v=20261207-results-align" defer></script>
+        <script src="assets/shared/presentation-navigation.js?v=20261207" defer></script>
     theme: [cosmo, theme.scss]
     grid:
       sidebar-width: 235px

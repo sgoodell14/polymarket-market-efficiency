@@ -1,0 +1,4 @@
+market_id,split,favorite_probability,observed_wallet_count,large_purchase_favorite_share,favorite_change_pp_24h,topic,large_purchase_status,price_trend_missing
+2454869,fit,0.505,0,,,Sports,no_purchases,1
+3059586,validation,0.77,0,,0.9999999999999981,Sports,no_purchases,0
+1447597,test,0.9995,21,0.9989781399192,-0.0,Politics,available,0

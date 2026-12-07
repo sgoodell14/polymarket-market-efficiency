@@ -118,7 +118,7 @@ Coding Notebook: [003_clustering](downloads/current/03_clustering.html "View the
 
 K candidate values 1 through 8 were modeled on the six-feature dataset.  Initial centroids were selected with k-means++ to encourage distributed starting points and reduce the risk of misleading convergence at local minimums.  Inertia, silhouette score, and min/max cluster size were recorded for each k iteration.
 
-| **k** | **I****nertia** | **S****ilhouette** **Score** | **S****mallest** **C****luster** | **L****argest** **C****luster** |
+| **k** | **Inertia** | **Silhouette** **Score** | **Smallest** **Cluster** | **Largest** **Cluster** |
 | --- | --- | --- | --- | --- |
 | 1 | 2952.000 | NaN | 492 | 492 |
 | 2 | 2059.992 | 0.260 | 235 | 257 |

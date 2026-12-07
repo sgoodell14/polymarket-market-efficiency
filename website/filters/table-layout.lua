@@ -35,6 +35,26 @@ local layouts = {
   ["c|accuracy|brier|loss precision|loss recall|loss f1"] = {
     class = "table-metrics", widths = {12, 18, 16, 18, 18, 18}, label = "Logistic regression validation settings"
   },
+  ["trees|learning rate|accuracy|brier|loss precision|loss recall|loss f1"] = {
+    class = "table-tuning", widths = {10, 14, 14, 13, 17, 16, 16},
+    label = "Gradient boosting validation settings", expandable = true
+  },
+  ["feature set|trees|learning rate|accuracy|brier|loss precision|loss recall|loss f1"] = {
+    class = "table-tuning", widths = {14, 8, 12, 12, 11, 15, 14, 14},
+    label = "All gradient boosting validation settings", expandable = true
+  },
+  ["trees|learning rate|depth|lambda|win weight|accuracy|brier|loss f1"] = {
+    class = "table-metrics", widths = {10, 14, 10, 11, 13, 16, 13, 13}, label = "XGBoost validation settings"
+  },
+  ["partition|markets|favorite wins|favorite losses"] = {
+    class = "table-metrics", widths = {40, 20, 20, 20}, label = "Model data partitions"
+  },
+  ["setting|values evaluated|selected value"] = {
+    class = "table-features", widths = {32, 43, 25}, label = "XGBoost tuning parameters"
+  },
+  ["features|trees|validation accuracy|validation brier|additional correct markets"] = {
+    class = "table-metrics", widths = {40, 10, 17, 15, 18}, label = "Individual feature validation comparisons"
+  },
   ["source|information collected"] = {
     class = "table-sources", widths = {18, 82}, label = "API sources"
   },
@@ -70,6 +90,16 @@ local layouts = {
   }
 }
 
+-- A paragraph after a table is not necessarily its caption.
+-- Mark only numbered captions, preserving their text and inline formatting.
+function Para(paragraph)
+  if not quarto.doc.is_format("html") then return nil end
+  if pandoc.utils.stringify(paragraph):match("^Table%s+%d+:") then
+    return pandoc.Para({pandoc.Span(paragraph.content,
+      pandoc.Attr("", {"table-caption"}))})
+  end
+end
+
 function Table(tbl)
   if not quarto.doc.is_format("html") or #tbl.head.rows ~= 1 then return nil end
   local headers = {}
@@ -89,6 +119,12 @@ function Table(tbl)
       and headers[2]:match("^training market %d+$")
       and headers[3]:match("^testing market %d+$") then
     layout = {class = "table-split", widths = {50, 25, 25}, label = "Training and testing examples"}
+  end
+  if not layout and #headers == 4 and headers[1] == "feature"
+      and headers[2]:match("^fitting market %d+$")
+      and headers[3]:match("^validation market %d+$")
+      and headers[4]:match("^testing market %d+$") then
+    layout = {class = "table-split", widths = {43, 19, 19, 19}, label = "Fitting, validation and testing examples"}
   end
   if not layout and #headers == 4 and headers[1] == "feature"
       and headers[2]:match("^market %d+$") and headers[3]:match("^market %d+$")
@@ -132,7 +168,10 @@ function Table(tbl)
     -- Share the five-row preview control used by prepared model inputs.
     -- All rows remain available without JavaScript and in print.
     return pandoc.Div({scroll},
-      pandoc.Attr("adaboost-all-tuning-results", {"tuning-results-block"}))
+      pandoc.Attr(table.concat(headers, "|") == "feature set|stumps|learning rate|accuracy|brier|loss precision|loss recall|loss f1"
+        and "adaboost-all-tuning-results"
+        or (table.concat(headers, "|") == "feature set|trees|learning rate|accuracy|brier|loss precision|loss recall|loss f1"
+          and "gradient-boosting-all-tuning-results" or ""), {"tuning-results-block"}))
   end
   return scroll
 end

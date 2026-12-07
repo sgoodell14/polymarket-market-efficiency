@@ -253,8 +253,8 @@
   },
   "33": {
     "page": "Regression.qmd",
-    "source_image": "website/assets/lin_regression/linear_regression_diagram.png",
-    "asset": "assets/lin_regression/linear_regression_diagram.png",
+    "source_image": "website/assets/regression/linear/linear_regression_diagram.png",
+    "asset": "assets/regression/linear/linear_regression_diagram.png",
     "title": "Simple Linear Regression",
     "alt": "Illustration of a fitted straight line relating age to height, with vertical residuals marked between observations and predictions.",
     "source_on_preview": true,
@@ -264,8 +264,8 @@
   },
   "34": {
     "page": "Regression.qmd",
-    "source_image": "website/assets/logistic_reg/Logistic-curve.svg",
-    "asset": "assets/logistic_reg/Logistic-curve.svg",
+    "source_image": "website/assets/regression/logistic/Logistic-curve.svg",
+    "asset": "assets/regression/logistic/Logistic-curve.svg",
     "title": "Logistic Sigmoid Function",
     "alt": "The sigmoid curve maps a linear score to a probability between zero and one.",
     "source_on_preview": true,
@@ -275,7 +275,7 @@
   },
   "35": {
     "page": "Regression.qmd",
-    "asset": "assets/lin_regression/validation_RMSE_byfold.png",
+    "asset": "assets/regression/linear/validation_RMSE_byfold.png",
     "title": "Linear Regression vs No Change Baseline",
     "alt": "Linear regression and no-change baseline RMSE across five validation folds.",
     "presentation": "overview",
@@ -284,16 +284,16 @@
   },
   "36": {
     "page": "Regression.qmd",
-    "source_image": "website/assets/lin_regression/predict_v_actual_plot.png",
-    "asset": "assets/lin_regression/predict_v_actual_plot.png",
+    "source_image": "website/assets/regression/linear/predict_v_actual_plot.png",
+    "asset": "assets/regression/linear/predict_v_actual_plot.png",
     "title": "Predicted vs Actuals",
     "alt": "Test-market predicted versus actual price changes in percentage points, with a diagonal reference line for perfect agreement.",
     "presentation": "overview"
   },
   "37": {
     "page": "Regression.qmd",
-    "source_image": "website/assets/lin_regression/residuals_plot.png",
-    "asset": "assets/lin_regression/residuals_plot.png",
+    "source_image": "website/assets/regression/linear/residuals_plot.png",
+    "asset": "assets/regression/linear/residuals_plot.png",
     "title": "Residuals Plot",
     "alt": "Test-set residuals, actual minus predicted price change, plotted against predicted change, with a horizontal zero line.",
     "presentation": "overview",
@@ -302,20 +302,20 @@
   },
   "38": {
     "page": "Regression.qmd",
-    "source_image": "website/assets/logistic_reg/validation_results_acc_brier.png",
-    "asset": "assets/logistic_reg/validation_results_acc_brier.png",
+    "source_image": "website/assets/regression/logistic/validation_results_acc_brier.png",
+    "asset": "assets/regression/logistic/validation_results_acc_brier.png",
     "title": "Logistic Regression Validation Tuning",
     "alt": "Mean five-fold validation accuracy and Brier score for five C settings; C of 0.10 is marked as selected.",
     "presentation": "overview"
   },
   "39": {
     "page": "Regression.qmd",
-    "source_image": "website/assets/logistic_reg/log_regression_confusion_matrix.png",
-    "asset": "assets/logistic_reg/log_regression_confusion_matrix.png",
+    "source_image": "website/assets/regression/logistic/log_regression_confusion_matrix.png",
+    "asset": "assets/regression/logistic/log_regression_confusion_matrix.png",
     "title": "Confusion Matrix: Classification Performance",
     "alt": "Logistic regression test confusion matrix: one favorite loss detected, 16 losses missed, one false loss prediction, and 92 wins correctly classified.",
     "placement": "wrap-previous-prose",
-    "prose_paragraphs": 2,
+    "prose_paragraphs": 1,
     "prose_layout": "flow",
     "side": "right"
   },
@@ -350,5 +350,144 @@
     "placement": "wrap-previous-prose",
     "prose_layout": "flow",
     "side": "left"
+  },
+  "43": {
+    "page": "GradientBoosting.qmd",
+    "source_image": "website/assets/gradient_boosting/gb_diagram",
+    "asset": "assets/gradient_boosting/gb_diagram.png",
+    "title": "Gradient boosting: a sequence of corrections",
+    "alt": "Binary-classification gradient boosting: each stump contributes a score correction to the running log-odds, then probabilities and pseudo-residuals are updated before fitting the next stump.",
+    "presentation": "overview"
+  },
+  "44": {
+    "page": "GradientBoosting.qmd",
+    "source_image": "website/assets/gradient_boosting/training_val_loss_byRound.png",
+    "asset": "assets/gradient_boosting/training_val_loss_byRound.png",
+    "title": "Log-loss by round",
+    "alt": "Training and validation log-loss across boosting rounds at learning rates 1.0 and 0.1, with circles marking the validation minima.",
+    "presentation": "overview",
+    "placement": "wrap-previous-prose",
+    "prose_layout": "flow",
+    "side": "right",
+    "source_on_preview": true
+  },
+  "45": {
+    "page": "GradientBoosting.qmd",
+    "source_image": "website/assets/gradient_boosting/validation_error.png",
+    "asset": "assets/gradient_boosting/validation_error.png",
+    "title": "Gradient Boosting: Mean Validation Error",
+    "alt": "Mean five-fold validation error across tree counts for each learning rate, using the original features.",
+    "presentation": "overview"
+  },
+  "46": {
+    "page": "GradientBoosting.qmd",
+    "source_image": "website/assets/gradient_boosting/test_confusion_matrix.png",
+    "asset": "assets/gradient_boosting/test_confusion_matrix.png",
+    "title": "Gradient Boosting: Test Confusion Matrix",
+    "alt": "Gradient boosting test confusion matrix: zero losses detected, 17 losses missed, two false loss predictions, and 91 wins correctly classified.",
+    "placement": "wrap-previous-prose",
+    "prose_layout": "flow",
+    "side": "right"
+  },
+  "47": {
+    "page": "XGBoost.qmd",
+    "source_image": "website/assets/xgboost/xgboost-two-observations-diagram.png",
+    "asset": "assets/xgboost/xgboost-two-observations-diagram.png",
+    "title": "XGBoost: curvature to reduce log loss",
+    "alt": "Two observations of opposite classes begin at a predicted probability of 20%. Individual log-loss curves and their combined leaf loss show the starting slopes and the combined minimum at 50%.",
+    "presentation": "overview",
+    "placement": "wrap-previous-prose",
+    "prose_layout": "flow",
+    "side": "right"
+  },
+  "48": {
+    "page": "XGBoost.qmd",
+    "source_image": "website/assets/xgboost/xgboost-regularization.png",
+    "asset": "assets/xgboost/xgboost-regularization.png",
+    "title": "Regularization penalizes leaf updates",
+    "alt": "Illustrative leaf updates for two observations starting at a predicted probability of 20%. With lambda increased from 0 to 1, the class-0 update shrinks from -1.25 to -0.17 and the class-1 update shrinks from +5 to +0.69 log-odds units.",
+    "presentation": "overview",
+    "placement": "wrap-previous-prose",
+    "prose_layout": "flow",
+    "side": "right"
+  },
+  "49": {
+    "page": "XGBoost.qmd",
+    "source_image": "website/assets/xgboost/xgboost-early-stopping.png",
+    "asset": "assets/xgboost/xgboost-early-stopping.png",
+    "title": "Early stopping identifies optimal tree count",
+    "alt": "Illustrative training and validation log-loss curves. Validation loss is lowest at round 22; fitting stops after 50 further rounds without improvement, at round 72.",
+    "presentation": "overview",
+    "placement": "wrap-previous-prose",
+    "prose_layout": "flow",
+    "side": "right",
+    "source_on_preview": true
+  },
+  "50": {
+    "page": "XGBoost.qmd",
+    "source_image": "website/assets/xgboost/validation_accuracy.png",
+    "asset": "assets/xgboost/validation_accuracy.png",
+    "title": "XGBoost: Validation Accuracy",
+    "alt": "Six heatmaps compare validation accuracy across learning rates and tree depths, for each regularization and class-weight setting.",
+    "presentation": "overview"
+  },
+  "51": {
+    "page": "XGBoost.qmd",
+    "source_image": "website/assets/xgboost/test_confusion_matrix.png",
+    "asset": "assets/xgboost/test_confusion_matrix.png",
+    "title": "XGBoost: Test Confusion Matrix",
+    "alt": "XGBoost test confusion matrix: one loss detected, 16 losses missed, two false loss predictions, and 91 wins correctly classified.",
+    "presentation": "overview",
+    "placement": "wrap-following-prose",
+    "prose_layout": "flow",
+    "side": "right"
+  },
+  "conclusion-election": {
+    "page": "Conclusions.qmd",
+    "source_image": "website/assets/conclusions/pred markets election.jpg",
+    "asset": "assets/conclusions/pred markets election.jpg",
+    "title": "Prediction markets and election forecasts",
+    "alt": "The Hill election graphic: Democrats won big on Election Day. Prediction markets gave an early glimpse.",
+    "placement": "wrap-previous-prose",
+    "prose_layout": "flow",
+    "side": "right",
+    "show_title": false,
+    "show_caption": false
+  },
+  "conclusion-naive-bayes": {
+    "page": "Conclusions.qmd",
+    "source_image": "website/assets/conclusions/26_confusion_matrix.png",
+    "asset": "assets/conclusions/26_confusion_matrix.png",
+    "title": "Naïve Bayes",
+    "alt": "Naïve Bayes: 10 favorite losses detected, seven missed, 10 wins incorrectly flagged as losses, and 83 wins correctly classified.",
+    "show_caption": false
+  },
+  "conclusion-adaboost": {
+    "page": "Conclusions.qmd",
+    "source_image": "website/assets/conclusions/bestAda_testSet_confusion_matrix.png",
+    "asset": "assets/conclusions/bestAda_testSet_confusion_matrix.png",
+    "title": "AdaBoost",
+    "alt": "AdaBoost: zero favorite losses detected, all 17 missed, zero false alarms, and all 93 favorite wins correctly classified.",
+    "show_caption": false
+  },
+  "conclusion-importance": {
+    "page": "Conclusions.qmd",
+    "source_image": "website/assets/conclusions/feature-importance.png",
+    "asset": "assets/conclusions/feature-importance.png",
+    "title": "Feature importance",
+    "alt": "Normalized feature gain in the selected XGBoost model. Favorite probability contributes most, followed by large-purchase support, prior price change, and wallet participation.",
+    "placement": "wrap-previous-prose",
+    "prose_layout": "flow",
+    "side": "left",
+    "show_title": false,
+    "show_caption": false
+  },
+  "52": {
+    "page": "XGBoost.qmd",
+    "source_image": "website/assets/xgboost/feature_gain.png",
+    "asset": "assets/xgboost/feature_gain.png",
+    "title": "XGBoost: Feature Importance",
+    "alt": "Normalized gain by feature from the selected XGBoost model; market favorite probability contributes the largest share.",
+    "presentation": "overview"
   }
 }

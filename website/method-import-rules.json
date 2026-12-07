@@ -1,1 +1,62 @@
-{}
+{
+  "INSERT FIGURE: feature importance – caption only visible on click: Normalized gain from the selected full-training XGBoost model.": {
+    "figures": ["conclusion-importance"],
+    "reason": "The author requested the conclusion feature-importance caption only in the enlarged image preview."
+  },
+  "INSERT FIGURE: Naïve Bayes vs AdaBoost Confusion Matrices": {
+    "figures": ["conclusion-naive-bayes", "conclusion-adaboost"],
+    "reason": "Author supplied both conclusion confusion matrices for a direct comparison."
+  },
+  "INSERT FIGURE: pred markets election – no caption": {
+    "figures": ["conclusion-election"],
+    "reason": "Author supplied the conclusion image and requested no caption."
+  },
+  "INSERT FIGURE: feature importance – no caption": {
+    "figures": ["conclusion-importance"],
+    "reason": "Author supplied the conclusion image and requested no caption."
+  },
+  "INSERT FIGURE 53: Closing illustration: market forecasts and observed outcomes": {
+    "pending": true,
+    "skip_following_caption_prefix": "Figure 53: [",
+    "reason": "Unfinished author image placeholder; no selected asset or completed caption yet."
+  },
+  "INSERT FIGURE 47: XGBoost: curvature to reduce log loss": {
+    "figures": [
+      "47"
+    ],
+    "skip_following_caption_prefix": "Figure 47: [",
+    "reason": "Image supplied by the author; omit the unfinished caption prompt until the author writes a caption."
+  },
+  "INSERT FIGURE 49: Early stopping identifies optimal tree count": {
+    "figures": [
+      "49"
+    ],
+    "skip_following_caption_prefix": "Figure 49: [",
+    "reason": "Image supplied by the author; omit the unfinished caption prompt until the author writes a caption."
+  },
+  "INSERT FIGURE 48: Regularization penalizes leaf updates": {
+    "figures": [
+      "48"
+    ],
+    "skip_following_caption_prefix": "Figure 48: [",
+    "reason": "Image supplied by the author; omit the unfinished caption prompt until the author writes a caption."
+  },
+  "INSERT FIGURE 50: XGBoost: Validation Accuracy": {
+    "figures": [
+      "50"
+    ],
+    "reason": "Keep site figure numbering sequential after the author added a third XGBoost overview image."
+  },
+  "INSERT FIGURE 51: XGBoost: Test Confusion Matrix": {
+    "figures": [
+      "51"
+    ],
+    "reason": "Keep site figure numbering sequential after the author added a third XGBoost overview image."
+  },
+  "INSERT FIGURE 52: XGBoost: Feature Importance": {
+    "figures": [
+      "52"
+    ],
+    "reason": "Keep site figure numbering sequential after the author added a third XGBoost overview image."
+  }
+}

@@ -15,7 +15,7 @@ $$\widehat{y} = b_{0} + b_{1}x$$
 ::: {.method-figure .source-on-preview #figure-33}
 
 [Simple Linear Regression]{.method-figure-title}  
-[![](assets/lin_regression/linear_regression_diagram.png){fig-alt="Illustration of a fitted straight line relating age to height, with vertical residuals marked between observations and predictions."}](#figure-33){.figure-preview aria-haspopup="dialog"}
+[![](assets/regression/linear/linear_regression_diagram.png){fig-alt="Illustration of a fitted straight line relating age to height, with vertical residuals marked between observations and predictions."}](#figure-33){.figure-preview aria-haspopup="dialog"}
 
 [Figure 33: A simple linear regression plots the relationship between the feature, age, and the target, height.  Residuals describe the vertical distance an observation deviates from $\widehat{\mathbf{y}}$.]{.method-caption}
 
@@ -42,7 +42,7 @@ $$
 ::: {.method-figure .source-on-preview #figure-34}
 
 [Logistic Sigmoid Function]{.method-figure-title}  
-[![](assets/logistic_reg/Logistic-curve.svg){fig-alt="The sigmoid curve maps a linear score to a probability between zero and one."}](#figure-34){.figure-preview aria-haspopup="dialog"}
+[![](assets/regression/logistic/Logistic-curve.svg){fig-alt="The sigmoid curve maps a linear score to a probability between zero and one."}](#figure-34){.figure-preview aria-haspopup="dialog"}
 
 [Figure 34: The sigmoid function transforms a linear score, z, to a probability between zero and one.]{.method-caption}
 
@@ -125,7 +125,7 @@ The training testing split was set at 80/20: 418 markets to training and 105 to 
 
 **Logistic Regression**
 
-The original prepared dataset included 565 markets, each with a favorite probability recorded 24 hours prior to the observed event.  18 markets had a favorite probability of 50%, without an identifiable favorite. Those 18 were excluded, leaving 547 markets: 462 observed favorite wins and 85 losses.  An outcome label was assigned based on whether the favored outcome at the 24-hour cutoff matched the observed outcome:
+The original prepared dataset included 565 markets, each with a favorite probability recorded 24 hours prior to the observed event. 18 markets had a favorite probability of 50%, without an identifiable favorite. Those 18 were excluded, leaving 547 markets: 462 observed favorite wins and 85 losses.  An outcome label was assigned based on whether the favored outcome at the 24-hour cutoff matched the observed outcome:
 
 - 1: the favored outcome at the cutoff won
 
@@ -190,7 +190,7 @@ Five-fold cross-validation assessed whether linear regression improved price mov
 ::: {.method-figure .method-figure-overview #figure-35}
 
 [Linear Regression vs No Change Baseline]{.method-figure-title}  
-[![](assets/lin_regression/validation_RMSE_byfold.png){fig-alt="Linear regression and no-change baseline RMSE across five validation folds."}](#figure-35){.figure-preview aria-haspopup="dialog"}
+[![](assets/regression/linear/validation_RMSE_byfold.png){fig-alt="Linear regression and no-change baseline RMSE across five validation folds."}](#figure-35){.figure-preview aria-haspopup="dialog"}
 
 [Figure 35: Validation RMSE varied across folds.  Linear regression and the no-change baseline followed similar patterns, but the baseline achieved smaller error overall.]{.method-caption}
 
@@ -233,7 +233,7 @@ The residual plot did not illustrate a pronounced curved pattern as most residua
 ::: {.method-figure .method-figure-overview #figure-36}
 
 [Predicted vs Actuals]{.method-figure-title}  
-[![](assets/lin_regression/predict_v_actual_plot.png){fig-alt="Test-market predicted versus actual price changes in percentage points, with a diagonal reference line for perfect agreement."}](#figure-36){.figure-preview aria-haspopup="dialog"}
+[![](assets/regression/linear/predict_v_actual_plot.png){fig-alt="Test-market predicted versus actual price changes in percentage points, with a diagonal reference line for perfect agreement."}](#figure-36){.figure-preview aria-haspopup="dialog"}
 
 [Figure 36: Price change predictions clustered near zero while observed price changes exhibited more variation.]{.method-caption}
 
@@ -242,7 +242,7 @@ The residual plot did not illustrate a pronounced curved pattern as most residua
 ::: {.method-figure .method-figure-overview #figure-37}
 
 [Residuals Plot]{.method-figure-title}  
-[![](assets/lin_regression/residuals_plot.png){fig-alt="Test-set residuals, actual minus predicted price change, plotted against predicted change, with a horizontal zero line."}](#figure-37){.figure-preview aria-haspopup="dialog"}
+[![](assets/regression/linear/residuals_plot.png){fig-alt="Test-set residuals, actual minus predicted price change, plotted against predicted change, with a horizontal zero line."}](#figure-37){.figure-preview aria-haspopup="dialog"}
 
 [Figure 37: Several positive and negative residuals indicate substantial under and over predictions by the linear model.]{.method-caption}
 
@@ -289,7 +289,7 @@ C=0.01 and C=0.10 achieved the same accuracy (84.44%), both in line with the mar
 ::: {.method-figure .method-figure-overview #figure-38}
 
 [Logistic Regression Validation Tuning]{.method-figure-title}  
-[![](assets/logistic_reg/validation_results_acc_brier.png){fig-alt="Mean five-fold validation accuracy and Brier score for five C settings; C of 0.10 is marked as selected."}](#figure-38){.figure-preview aria-haspopup="dialog"}
+[![](assets/regression/logistic/validation_results_acc_brier.png){fig-alt="Mean five-fold validation accuracy and Brier score for five C settings; C of 0.10 is marked as selected."}](#figure-38){.figure-preview aria-haspopup="dialog"}
 
 [Figure 38: Accuracy was consistent at C=0.01 and C=0.10 before trending downward as regularization weakened.]{.method-caption}
 
@@ -297,18 +297,18 @@ C=0.01 and C=0.10 achieved the same accuracy (84.44%), both in line with the mar
 
 ### Logistic Regression – Test Set Results
 
+Logistic regression correctly classified 93 of 110 markets, achieving 84.55% accuracy—the same as the market benchmark and Naïve Bayes.  The tuned model correctly identified one of the 17 favorite losses in the held-out set and missed the other 16.  The correctly identified loss was canceled out by a single false positive.
+
 :::: {.method-prose .method-prose-right .method-prose-flow}
 
 ::: {.method-figure #figure-39}
 
 [Confusion Matrix: Classification Performance]{.method-figure-title}  
-[![](assets/logistic_reg/log_regression_confusion_matrix.png){fig-alt="Logistic regression test confusion matrix: one favorite loss detected, 16 losses missed, one false loss prediction, and 92 wins correctly classified."}](#figure-39){.figure-preview aria-haspopup="dialog"}
+[![](assets/regression/logistic/log_regression_confusion_matrix.png){fig-alt="Logistic regression test confusion matrix: one favorite loss detected, 16 losses missed, one false loss prediction, and 92 wins correctly classified."}](#figure-39){.figure-preview aria-haspopup="dialog"}
 
 [Figure 39: The correctly identified loss was canceled out by a single false positive as accuracy matched the market baseline.]{.method-caption}
 
 :::
-
-Logistic regression correctly classified 93 of 110 markets, achieving 84.55% accuracy—the same as the market benchmark and Naïve Bayes.  The tuned model correctly identified one of the 17 favorite losses in the held-out set and missed the other 16.  The correctly identified loss was canceled out by a single false positive.
 
 The logistic model rarely deviated from the market favorite, predicting just two favorite losses in the 110 markets (1.8%) while the observed proportion was 15.5%.  Loss precision was 50%, F1 was 0.1053, and only 5.88% of actual favorite losses were correctly flagged.
 
