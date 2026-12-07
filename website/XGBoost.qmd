@@ -19,7 +19,7 @@ lightbox:
 
 XGBoost—”extreme gradient boosting”—is a supervised learning model that extends the general gradient boosting method.  Like gradient boosting, weak learners are combined sequentially into an ensemble and updated with a running sum, scaled with learning rates.  Both facilitate various loss functions for both classification and continuous prediction.  XGBoost differs in its splitting criterion, leaf-output calculation, and levers for overfitting control.
 
-As discussed previously, gradient boosting splits observations based on similar negative gradients, or pseudo residuals.  XGBoost extends this method with curvature, which describes how the log loss slope changes given different predictions along the log-odds axis.  Gradient, the slope of the loss curve at the current prediction, and curvature provide an approximation of how potential updates would affect loss.  For all candidate splits, individual log losses are summed for all observations in the leaf to estimate its log-odds update.  It compares the estimated improvement from creating two child leaves with that of keeping the parent unsplit, accounting for regularization penalties. The split with the greatest positive gain is selected.
+As discussed previously, gradient boosting splits observations based on similar negative gradients, or pseudo residuals.  XGBoost extends this method with curvature, which describes how the log loss slope changes given different predictions along the log-odds axis.  Gradient, the slope of the loss curve at the current prediction, and curvature provide an approximation of how potential updates would affect loss.  For all candidate splits, individual log losses are summed for all observations in the leaf to estimate its log-odds update.  It compares the estimated improvement from creating two child leaves with that of keeping the parent unsplit (accounting for regularization). The split with the greatest positive gain is selected.
 
 ::::
 
@@ -34,7 +34,7 @@ As discussed previously, gradient boosting splits observations based on similar 
 
 :::
 
-XGBoost’s regularization parameters include $\lambda$ and $\gamma$.  The learning rate scales every leaf update by the same factor.  $\lambda$ penalizes the squared magnitude of leaf updates, encouraging smaller corrections unless a larger correction provides enough improvement in the training objective.   $\gamma$ penalizes each additional leaf in a tree; each split must lower loss enough to justify the extra leaf.  Both parameters can be tuned to reduce overfitting, ensuring that added complexity is sufficiently justified by a decrease in training loss.
+XGBoost’s regularization parameters include $\lambda$ and $\gamma$.  The learning rate scales every leaf update by the same factor.  $\lambda$ penalizes large leaf updates, encouraging smaller corrections unless a larger correction provides enough improvement.   $\gamma$ penalizes each additional leaf in a tree; each split must lower loss enough to justify the extra leaf.  Both parameters can be tuned to reduce overfitting, ensuring that added complexity is sufficiently justified by a decrease in training loss.
 
 ::::
 
@@ -67,7 +67,7 @@ Initial predictors included favorite probability, distinct wallets, large-purcha
 
 The initial training/testing splits matched that of previous classifiers: 437 training markets and 110 test markets (80/20), with random_state=14.  Stratification preserved approximate target class proportions.  No markets appeared in both sets to ensure performance is evaluated on markets the model has not seen during training, reducing the risk of overstating its ability to predict new observations.  Unlike AdaBoost and gradient boosting, this analysis used one fixed validation split, rather than five-fold cross-validation.  Within the 437 training markets, a further stratified 80/20 split created 349 fitting markets and 88 validation markets, with random_state=14.
 
-**XGBoost fitting, validation, and test partitions**
+**XGBoost** **fitting, validation, and test partitions**
 
 | **Partition** | **Markets** | **Favorite wins** | **Favorite losses** |
 | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ Missing numeric values were filled with medians calculated from the 349 fitting 
 
 The validation set was used for early stopping and comparison of tuning settings.  After selection, preprocessing and the retained model were refit on all 437 training markets using the selected number of trees, before evaluation on the same 110 test markets.
 
-**XGBoost predictors**
+**XGBoost** **predictors**
 
 | **Predictor** | **Definition** | **Model representation** | **Retained in final model** |
 | --- | --- | --- | --- |
@@ -96,7 +96,7 @@ The validation set was used for early stopping and comparison of tuning settings
 
 Table 37: The seven original variables become nine numeric inputs after one-hot encoding. Definitions and references match the earlier feature table.
 
-**XGBoost sample — original values**
+**XGBoost** **sample — original values**
 
 | **Feature** | **Fitting market 2454869** | **Validation market 3059586** | **Testing market 1447597** |
 | --- | --- | --- | --- |
@@ -108,7 +108,7 @@ Table 37: The seven original variables become nine numeric inputs after one-hot 
 | Large-purchase status | no purchases | no purchases | available |
 | Price-trend missing | 1 | 0 | 0 |
 
-**XGBoost sample — inputs prepared for validation**
+**XGBoost** **sample — inputs prepared for validation**
 
 | **Feature** | **Fitting market 2454869** | **Validation market 3059586** | **Testing market 1447597** |
 | --- | --- | --- | --- |
@@ -137,7 +137,7 @@ Coding Notebook: [11_xgboost](downloads/current/11_xgboost.html "View the saved 
 
 Candidate models were trained on a 349-market fitting dataset and validated on a single, stratified, 88-market validation set.  54 total candidates were evaluated across a tuning grid of various learning rates, maximum tree depths, leaf-weight penalties ($\lambda$), and win-class weights.
 
-**XGBoost tuning settings**
+**XGBoost** **tuning settings**
 
 | **Setting** | **Values evaluated** | **Selected value** |
 | --- | --- | --- |
@@ -161,7 +161,7 @@ Row and feature sampling rates were fixed at 0.8 throughout tuning to encourage 
 
 :::
 
-**XGBoost — ten highest-ranked validation configurations**
+**XGBoost** **— ten highest-ranked validation configurations**
 
 | **Trees** | **Learning rate** | **Depth** | **Lambda** | **Win weight** | **Accuracy** | **Brier** | **Loss F1** |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -203,7 +203,7 @@ Like gradient boosting, the accuracy advantage over market probability shown in 
 
 ::::
 
-**XGBoost and market baseline**
+**XGBoost** **and market baseline**
 
 | **Forecast or model** | **Accuracy** | **Brier** | **Loss precision** | **Loss recall** | **Loss F1** |
 | --- | --- | --- | --- | --- | --- |
