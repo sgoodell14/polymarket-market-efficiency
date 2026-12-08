@@ -38,7 +38,7 @@ Despite evidence of contribution, modeling efforts could not translate patterns 
 
 **1. To what extent do market probabilities demonstrate crowd wisdom through accurate, well-calibrated forecasts?**
 
-While accuracy cannot be attributed directly to crowds, the theorized connection between crowds and wisdom is supported by this analysis.  The markets provided a strong classification benchmark: the market favorite won 93 of 110 test markets (84.55%) and achieved a 0.0873 Brier score—stronger probability estimation than any model tested.  The models’ inability to outperform market forecasts could suggest that these additional features are already reflected in market prices, which may already provide strong probability estimates with limited room for improvement from the information tested.
+While accuracy cannot be attributed directly to crowds, the theorized connection between crowds and wisdom is supported by this analysis.  The markets provided a strong classification benchmark: the market favorite won 93 of 110 test markets (84.55%) and achieved a 0.0873 Brier score—stronger probability estimation than any model tested.  The models’ inability to outperform market forecasts could suggest that these additional features are already reflected in market prices, leaving limited room for improvement from the information tested.
 
 **2. How do trading activity and participation differ across market topics?**
 
